@@ -8,12 +8,16 @@ import os
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 STATIC = os.path.join(ROOT, "script2subs", "ui", "static")
+RESOURCES = os.path.join(ROOT, "script2subs", "resources")
 
 a = Analysis(
     [os.path.join(SPECPATH, "entry.py")],
     pathex=[ROOT],
     binaries=[],
-    datas=[(STATIC, os.path.join("script2subs", "ui", "static"))],
+    datas=[
+        (STATIC, os.path.join("script2subs", "ui", "static")),
+        (RESOURCES, os.path.join("script2subs", "resources")),
+    ],
     hiddenimports=[
         "webview.platforms.cocoa",
     ],

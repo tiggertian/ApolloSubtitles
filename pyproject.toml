@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "script2subs"
-version = "0.2.1"
+version = "0.3.0"
 description = "Verbatim bilingual subtitles: align a hand-authored script to AutoSubs word timings and export Resolve-ready SRTs"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -40,3 +40,4 @@ include = ["script2subs*"]
 
 [tool.setuptools.package-data]
 "script2subs.ui" = ["static/*"]
+"script2subs" = ["resources/*"]

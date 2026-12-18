@@ -55,9 +55,69 @@ def _preferred_branch(data):
     return data
 
 
+WHISPER_SPECIAL = re.compile(r"^\[.*\]$")
+
+
+def _parse_whisper_cpp(data):
+    """whisper.cpp -ojf JSON: transcription[].tokens[] with ms offsets."""
+    words, segs = [], []
+
+    def raw_time(offsets, key):
+        value = (offsets or {}).get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return value / 1000.0
+
+    for seg in data.get("transcription") or []:
+        if not isinstance(seg, dict):
+            continue
+        seg_start = raw_time(seg.get("offsets"), "from")
+        seg_end = raw_time(seg.get("offsets"), "to")
+        text = str(seg.get("text") or "").strip()
+        if seg_start is not None and seg_end is not None and text:
+            segs.append((seg_start, seg_end, text))
+
+        current, cur_start, cur_end = [], None, None
+
+        def flush():
+            if current and cur_start is not None:
+                words.append((cur_start, cur_end, "".join(current)))
+
+        for tok in seg.get("tokens") or []:
+            if not isinstance(tok, dict):
+                continue
+            piece_raw = str(tok.get("text") or "")
+            piece = piece_raw.strip()
+            if not piece or WHISPER_SPECIAL.match(piece):
+                continue
+            start = raw_time(tok.get("offsets"), "from")
+            end = raw_time(tok.get("offsets"), "to")
+            if start is None or end is None:
+                continue
+            if piece_raw[:1].isspace() and current:
+                flush()
+                current, cur_start, cur_end = [], None, None
+            if cur_start is None:
+                cur_start = start
+            cur_end = end
+            current.append(piece)
+        flush()
+
+    words.sort(key=lambda u: (u[0], u[1]))
+    segs.sort(key=lambda u: (u[0], u[1]))
+    if words:
+        return words, "word"
+    if segs:
+        return segs, "segment"
+    raise SystemExit("No timings found in whisper.cpp JSON")
+
+
 def parse_json(path):
     with open(path, encoding="utf-8-sig") as f:
         data = json.load(f)
+
+    if isinstance(data, dict) and isinstance(data.get("transcription"), list):
+        return _parse_whisper_cpp(data)
 
     words, segs = [], []
 

@@ -16,36 +16,53 @@
   <div class="brand">
     <span class="mark" aria-hidden="true">
       <svg viewBox="0 0 32 32" width="30" height="30">
-        <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#g)"/>
-        <path d="M8 12h16M8 16h11M8 20h7" stroke="#06110f" stroke-width="2.6" stroke-linecap="round"/>
-        <defs>
-          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#5eead4"/>
-            <stop offset="1" stop-color="#38bdf8"/>
-          </linearGradient>
-        </defs>
+        <rect class="logo-bg" x="1" y="1" width="30" height="30" rx="8"/>
+        <rect class="logo-line" x="7" y="11" width="18" height="2.6" rx="1.3"/>
+        <rect class="logo-line" x="7" y="16" width="12" height="2.6" rx="1.3"/>
+        <rect class="logo-accent" x="7" y="21" width="8" height="2.6" rx="1.3"/>
       </svg>
     </span>
     <div class="brand-text">
       <h1>Script2Subs</h1>
-      <p>Verbatim bilingual subtitles · powered by AutoSubs</p>
+      <p data-i18n="brand.tag">Verbatim bilingual subtitles</p>
     </div>
   </div>
   <div class="topbar-side">
-    <span class="badge" id="engine-badge" title="AutoSubs transcription engine">checking AutoSubs…</span>
-    <span class="badge subtle" id="version-badge"></span>
-    <button class="btn ghost small" id="help-btn">Resolve guide</button>
+    <span class="badge" id="engine-badge" data-i18n="engine.checking"
+          data-i18n-title="engine.title">checking AutoSubs…</span>
+    <button class="icon-btn" id="theme-btn" data-i18n-title="topbar.theme" aria-label="Toggle light or dark">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="settings-btn" data-i18n-title="topbar.settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+           stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+      </svg>
+    </button>
+    <button class="btn ghost small" id="help-btn" data-i18n="topbar.help">Resolve guide</button>
   </div>
 </header>
 
+<div class="modebar">
+  <div class="segmented" id="mode-choice" role="group" aria-label="Workflow">
+    <button type="button" data-mode="resolve" data-i18n="mode.resolve">DaVinci Resolve</button>
+    <button type="button" data-mode="local" data-i18n="mode.local">Local files</button>
+  </div>
+  <span class="meta" id="mode-hint" data-i18n="mode.hintResolve">Pull the timeline’s audio, then place captions back on it.</span>
+</div>
+
 <nav class="stepper" id="stepper" aria-label="Steps">
-  <button class="step" data-step="1"><span class="num">1</span> Source</button>
+  <button class="step" data-step="1"><span class="num">1</span><span data-i18n="step.source">Source</span></button>
   <span class="step-line"></span>
-  <button class="step" data-step="2"><span class="num">2</span> Scripts</button>
+  <button class="step" data-step="2"><span class="num">2</span><span data-i18n="step.scripts">Scripts</span></button>
   <span class="step-line"></span>
-  <button class="step" data-step="3"><span class="num">3</span> Review</button>
+  <button class="step" data-step="3"><span class="num">3</span><span data-i18n="step.review">Review</span></button>
   <span class="step-line"></span>
-  <button class="step" data-step="4"><span class="num">4</span> Export</button>
+  <button class="step" data-step="4"><span class="num">4</span><span data-i18n="step.export">Export</span></button>
 </nav>
 
 <main id="app">
@@ -53,49 +70,81 @@
   <!-- ============================== STEP 1 ============================== -->
   <section class="panel" data-panel="1">
     <div class="panel-head">
-      <span class="eyebrow">Step 1</span>
-      <h2>Point at the narration and its timings</h2>
-      <p class="lede">AutoSubs listens to the take and writes word-level timings.
-        Script2Subs times your own script against them — it never rewrites you.</p>
+      <span class="eyebrow" data-i18n="step1.eyebrow">Step 1</span>
+      <h2 data-i18n="s1.title">Narration and timings</h2>
+      <p class="lede" data-i18n="s1.lede">Transcribe the take, then Script2Subs times your script to
+        it. Your wording is never changed.</p>
     </div>
 
     <div class="grid two">
-      <section class="card">
+      <section class="card" id="narration-card">
         <div class="card-head">
-          <h3>Narration</h3>
+          <h3 data-i18n="s1.narration">Narration</h3>
           <span class="pill" id="audio-kind">—</span>
         </div>
-        <label for="audio-path">Audio or video file</label>
+        <label for="audio-path" data-i18n="s1.audioLabel">Audio or video file</label>
         <div class="path-field">
           <input id="audio-path" placeholder="/path/to/narration.wav" spellcheck="false">
-          <button class="btn ghost" data-browse="media" data-target="audio">Browse</button>
+          <button class="btn ghost" data-browse="media" data-target="audio" data-i18n="common.browse">Browse</button>
         </div>
-        <p class="meta" id="audio-meta">No file selected.</p>
+        <p class="meta" id="audio-meta" data-i18n="s1.audioMeta">No file selected.</p>
       </section>
 
-      <section class="card">
+      <section class="card" id="timings-card">
         <div class="card-head">
-          <h3>AutoSubs timings</h3>
+          <h3 data-i18n="s1.timings">Timings</h3>
           <span class="pill" id="timings-state">—</span>
         </div>
-        <label for="timings-path">JSON (preferred) or an SRT of the narration</label>
+        <label for="timings-path" data-i18n="s1.timingsLabel">AutoSubs JSON or an SRT of the narration</label>
         <div class="path-field">
           <input id="timings-path" placeholder="narration.json" spellcheck="false">
-          <button class="btn ghost" data-browse="json" data-target="timings">Browse</button>
+          <button class="btn ghost" data-browse="json" data-target="timings" data-i18n="common.browse">Browse</button>
         </div>
-        <p class="meta" id="timings-meta">No timings yet. Transcribe below, or reuse an existing JSON.</p>
+        <p class="meta" id="timings-meta" data-i18n="s1.timingsMeta">No timings yet. Transcribe below or reuse a file.</p>
       </section>
     </div>
 
+    <section class="card resolve-import" id="resolve-import">
+      <div class="card-head">
+        <h3 data-i18n="s1.resolveImport">From the Resolve timeline</h3>
+        <span class="pill" id="resolve-state" data-i18n="resolve.checking">checking…</span>
+      </div>
+      <p class="meta" id="resolve-timeline-meta" data-i18n="resolve.offline">Resolve is not reachable.</p>
+      <p class="meta" id="resolve-source-meta" hidden></p>
+      <div class="form-row">
+        <label class="field"><span data-i18n="s1.audioTrack">Timeline audio tracks</span>
+          <select id="resolve-audio-track" multiple size="3"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="resolve-use-inout">
+          <span data-i18n="s1.useInOut">Use timeline in/out</span></label>
+        <button class="btn primary" id="resolve-import-btn" data-i18n="s1.importAudio">Import timeline audio</button>
+        <button class="btn ghost" id="resolve-refresh" data-i18n="common.refresh">Refresh</button>
+      </div>
+      <div class="log" id="render-log" hidden>
+        <div class="log-head"><span data-i18n="s1.renderLog">Timeline audio</span>
+          <span><span id="render-state"></span>
+            <button class="btn ghost small" id="render-cancel" hidden data-i18n="render.cancel">Cancel</button></span>
+        </div>
+        <pre id="render-log-lines"></pre>
+      </div>
+    </section>
+
     <section class="card transcribe">
       <div class="card-head">
-        <h3>Transcribe with AutoSubs</h3>
+        <h3 data-i18n="s1.transcribe">Transcribe</h3>
         <span class="pill" id="autosubs-state">—</span>
       </div>
       <div class="form-row">
-        <label class="field">Model
+        <label class="field narrow"><span data-i18n="s1.engine">Engine</span>
+          <select id="engine">
+            <option value="auto" selected data-i18n="s1.engineAuto">Automatic</option>
+            <option value="autosubs" data-i18n="s1.engineAutoSubs">AutoSubs</option>
+            <option value="whisper" data-i18n="s1.engineWhisper">Whisper.cpp (local)</option>
+          </select>
+        </label>
+        <label class="field"><span data-i18n="s1.model">Model</span>
           <select id="model">
-            <option value="large-v3-turbo" selected>large-v3-turbo (recommended)</option>
+            <option value="large-v3-turbo" selected>large-v3-turbo</option>
             <option value="large-v3">large-v3</option>
             <option value="medium">medium</option>
             <option value="small">small</option>
@@ -103,128 +152,147 @@
             <option value="moonshine-base">moonshine-base</option>
           </select>
         </label>
-        <label class="field narrow">Language
-          <input id="lang" value="en" spellcheck="false" title="Leave empty to auto-detect">
+        <label class="field narrow"><span data-i18n="s1.language">Language</span>
+          <input id="lang" value="en" spellcheck="false" data-i18n-title="s1.langTitle" title="Leave empty to auto-detect">
         </label>
         <label class="check"><input type="checkbox" id="forced" checked>
-          Forced alignment (word refinement)</label>
-        <button class="btn primary" id="transcribe-btn">Transcribe</button>
+          <span data-i18n="s1.forced">Word alignment</span></label>
+        <button class="btn primary" id="transcribe-btn" data-i18n="s1.transcribeBtn">Transcribe</button>
       </div>
-      <p class="hint">Runs the <code>autosubs</code> CLI locally. Audio never leaves
-        your machine. The JSON is written next to the media unless you pick another path.</p>
       <div class="log" id="job-log" hidden>
-        <div class="log-head"><span>AutoSubs log</span><span id="job-state"></span></div>
+        <div class="log-head"><span data-i18n="s1.log">AutoSubs log</span><span id="job-state"></span></div>
         <pre id="job-log-lines"></pre>
       </div>
     </section>
 
+    <details class="card transcript-editor" id="transcript-editor">
+      <summary class="card-head">
+        <h3 data-i18n="s1.transcriptEditor">Edit transcript &amp; word timings</h3>
+        <span class="pill" id="transcript-count">—</span>
+      </summary>
+      <p class="meta" data-i18n="s1.transcriptHint">Fix auto-transcribed words and their in/out times, then re-align.</p>
+      <div class="form-row">
+        <button class="btn primary" id="transcript-apply" data-i18n="s1.transcriptApply">Apply &amp; re-align</button>
+        <span class="meta" id="transcript-meta"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="cue-table transcript-table">
+          <thead>
+            <tr>
+              <th class="c-num">#</th>
+              <th class="c-time" data-i18n="s3.colIn">In</th>
+              <th class="c-time" data-i18n="s3.colOut">Out</th>
+              <th data-i18n="tcol.text">Text</th>
+            </tr>
+          </thead>
+          <tbody id="transcript-body"></tbody>
+        </table>
+        <div class="table-empty" id="transcript-empty" hidden data-i18n="s1.transcriptEmpty">No transcript to edit yet.</div>
+      </div>
+    </details>
+
     <div class="panel-foot">
-      <span class="foot-note" id="source-foot"></span>
-      <button class="btn primary" data-next="2">Continue to scripts</button>
+      <button class="btn primary" data-next="2" data-i18n="common.continue">Continue</button>
     </div>
   </section>
 
   <!-- ============================== STEP 2 ============================== -->
   <section class="panel" data-panel="2">
     <div class="panel-head">
-      <span class="eyebrow">Step 2</span>
-      <h2>Two scripts, one cue per line</h2>
-      <p class="lede">The pair must have the same number of lines: English line N
-        belongs with Chinese line N. Re-flowing moves breaks only — never a word.</p>
+      <span class="eyebrow" data-i18n="step2.eyebrow">Step 2</span>
+      <h2 data-i18n="s2.title">Two scripts, one cue per line</h2>
+      <p class="lede" data-i18n="s2.lede">Both files need the same number of lines. Line N pairs with
+        line N. Re-flowing only moves breaks, never words.</p>
     </div>
 
     <div class="grid two">
       <section class="card">
         <div class="card-head">
-          <h3>Primary script</h3>
+          <h3 data-i18n="s2.primary">Primary script</h3>
           <span class="pill" id="primary-lines">—</span>
         </div>
-        <label for="primary-path">Usually English</label>
+        <label for="primary-path" data-i18n="s2.primaryLabel">Usually English</label>
         <div class="path-field">
           <input id="primary-path" placeholder="english.txt" spellcheck="false">
-          <button class="btn ghost" data-browse="script" data-target="primary">Browse</button>
+          <button class="btn ghost" data-browse="script" data-target="primary" data-i18n="common.browse">Browse</button>
         </div>
-        <p class="meta" id="primary-meta">No script selected.</p>
+        <p class="meta" id="primary-meta" data-i18n="s2.noScript">No script selected.</p>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h3>Second script</h3>
+          <h3 data-i18n="s2.secondary">Second script</h3>
           <span class="pill" id="secondary-lines">—</span>
         </div>
-        <label for="secondary-path">Usually Chinese</label>
+        <label for="secondary-path" data-i18n="s2.secondaryLabel">Usually Chinese</label>
         <div class="path-field">
           <input id="secondary-path" placeholder="chinese.txt" spellcheck="false">
-          <button class="btn ghost" data-browse="script" data-target="secondary">Browse</button>
+          <button class="btn ghost" data-browse="script" data-target="secondary" data-i18n="common.browse">Browse</button>
         </div>
-        <p class="meta" id="secondary-meta">No script selected.</p>
+        <p class="meta" id="secondary-meta" data-i18n="s2.noScript">No script selected.</p>
       </section>
     </div>
 
-    <div class="pair-status" id="pair-status">Choose both scripts to check the 1:1 pairing.</div>
+    <div class="pair-status" id="pair-status" data-i18n="s2.pairInitial">Choose both scripts to check the pairing.</div>
 
     <section class="card">
       <div class="card-head">
-        <h3>Re-flow for readability <span class="tag optional">optional</span></h3>
+        <h3><span data-i18n="s2.reflow">Re-flow for readability</span>
+          <span class="tag" data-i18n="common.optional">Optional</span></h3>
       </div>
-      <p class="hint">Splits long lines at phrase boundaries and pairs the new
-        breaks across both scripts. A verbatim check blocks the write if any
-        character would change. Originals are kept as <code>*.orig.txt</code>.</p>
       <div class="form-row">
-        <label class="field narrow">Max chars, primary
+        <label class="field narrow"><span data-i18n="s2.maxPrimary">Max chars, primary</span>
           <input id="reflow-max-primary" type="number" min="8" max="120" step="1" value="42">
         </label>
-        <label class="field narrow">Max chars, second
+        <label class="field narrow"><span data-i18n="s2.maxSecondary">Max chars, second</span>
           <input id="reflow-max-secondary" type="number" min="8" max="120" step="1" value="20">
         </label>
-        <label class="field narrow">Min line length
+        <label class="field narrow"><span data-i18n="s2.minLen">Min line length</span>
           <input id="reflow-min-len" type="number" min="0" max="100" step="1" value="18">
         </label>
-        <button class="btn" id="preview-btn">Preview breaks</button>
-        <button class="btn primary" id="apply-btn">Apply breaks</button>
+        <button class="btn" id="preview-btn" data-i18n="common.preview">Preview</button>
+        <button class="btn primary" id="apply-btn" data-i18n="common.apply">Apply</button>
       </div>
       <div id="reflow-summary" class="chips"></div>
       <div id="reflow-diff" class="reflow-diff"></div>
     </section>
 
     <div class="panel-foot">
-      <button class="btn ghost" data-back="1">Back</button>
-      <button class="btn primary" data-next="3">Continue to review</button>
+      <button class="btn ghost" data-back="1" data-i18n="common.back">Back</button>
+      <button class="btn primary" data-next="3" data-i18n="common.continue">Continue</button>
     </div>
   </section>
 
   <!-- ============================== STEP 3 ============================== -->
   <section class="panel" data-panel="3">
     <div class="panel-head">
-      <span class="eyebrow">Step 3</span>
-      <h2>Time it, then read it against the take</h2>
-      <p class="lede">One cue per script line. Click a cue to hear it; flags point
-        at lines that are long, fast, or end on a weak word.</p>
+      <span class="eyebrow" data-i18n="step3.eyebrow">Step 3</span>
+      <h2 data-i18n="s3.title">Review against the take</h2>
+      <p class="lede" data-i18n="s3.lede">One cue per line. Click a cue to hear it; flags mark lines
+        that are long, fast, or end weakly.</p>
     </div>
 
     <div class="review-grid">
       <aside class="review-side">
         <section class="card">
-          <div class="card-head"><h3>Timing</h3><span class="pill" id="align-state">not run</span></div>
+          <div class="card-head"><h3 data-i18n="s3.timing">Timing</h3><span class="pill" id="align-state" data-i18n="result.notRun">not run</span></div>
           <div class="form-grid">
-            <label class="field">Offset (s)<input id="opt-offset" type="number" step="0.1" value="0"></label>
-            <label class="field">Min duration<input id="opt-min-dur" type="number" step="0.1" value="0.8"></label>
-            <label class="field">Gap (s)<input id="opt-gap" type="number" step="0.05" value="0"></label>
-            <label class="field">Hold (s)<input id="opt-hold" type="number" step="0.1" value="1"></label>
-            <label class="field">Linger (s)<input id="opt-linger" type="number" step="0.1" value="0.4"></label>
+            <label class="field"><span data-i18n="s3.offset">Offset (s)</span><input id="opt-offset" type="number" step="0.1" value="0"></label>
+            <label class="field"><span data-i18n="s3.minDur">Min duration</span><input id="opt-min-dur" type="number" step="0.1" value="0.8"></label>
+            <label class="field"><span data-i18n="s3.gap">Gap (s)</span><input id="opt-gap" type="number" step="0.05" value="0"></label>
+            <label class="field"><span data-i18n="s3.hold">Hold (s)</span><input id="opt-hold" type="number" step="0.1" value="1"></label>
+            <label class="field"><span data-i18n="s3.linger">Linger (s)</span><input id="opt-linger" type="number" step="0.1" value="0.4"></label>
           </div>
-          <p class="hint tight">Gap 0 butt-joins cues; any gap shorter than one
-            24 fps frame can flicker.</p>
-          <button class="btn primary wide" id="align-btn">Run alignment</button>
-          <div class="stale-banner" id="stale-banner" hidden>
+          <button class="btn primary wide" id="align-btn" data-i18n="s3.runAlign">Run alignment</button>
+          <div class="stale-banner" id="stale-banner" hidden data-i18n="s3.stale">
             Options changed — re-run alignment to apply them.
           </div>
         </section>
 
         <section class="card">
-          <div class="card-head"><h3>Checks</h3></div>
+          <div class="card-head"><h3 data-i18n="s3.checks">Checks</h3></div>
           <div id="diagnostics" class="diagnostics">
-            <p class="meta">Align to see diagnostics.</p>
+            <p class="meta" data-i18n="diag.empty">Align to see diagnostics.</p>
           </div>
         </section>
       </aside>
@@ -232,144 +300,212 @@
       <section class="review-main">
         <section class="card player-card">
           <div id="player-wrap" class="player-wrap">
-            <div class="player-empty">Choose the narration in Step 1 to preview it here.</div>
+            <div class="player-empty" data-i18n="s3.playerEmpty">Choose the narration in Step 1 to preview it.</div>
           </div>
           <div class="wave-wrap" id="wave-wrap" hidden>
             <canvas id="waveform"></canvas>
           </div>
-          <div class="player-cue empty" id="player-cue">No cue at this point in the take.</div>
+          <div class="player-cue empty" id="player-cue" data-i18n="s3.playerEmptyCue">No cue here.</div>
         </section>
 
         <section class="card cues-card">
           <div class="cue-toolbar">
-            <input id="cue-search" class="search" type="search" placeholder="Search cues…" spellcheck="false">
+            <input id="cue-search" class="search" type="search" placeholder="Search cues…"
+                   spellcheck="false" data-i18n-ph="s3.search">
             <select id="cue-filter">
-              <option value="all">All cues</option>
-              <option value="flagged">Flagged only</option>
-              <option value="over-limit">Over line limit</option>
-              <option value="reading-speed">Too fast to read</option>
-              <option value="dangling">Dangling ending</option>
+              <option value="all" data-i18n="s3.filterAll">All cues</option>
+              <option value="flagged" data-i18n="s3.filterFlagged">Flagged</option>
+              <option value="over-limit" data-i18n="s3.filterOver">Over limit</option>
+              <option value="reading-speed" data-i18n="s3.filterFast">Too fast</option>
+              <option value="dangling" data-i18n="s3.filterDangling">Weak ending</option>
             </select>
             <span class="pill" id="cue-count">0 cues</span>
           </div>
+          <p class="meta cue-edit-hint" data-i18n="s3.cueEditHint">Edit In or Out to nudge a cue; press Enter to apply.</p>
           <div class="table-wrap">
             <table class="cue-table">
               <thead>
                 <tr>
-                  <th class="c-num">#</th>
-                  <th class="c-time">In</th>
-                  <th class="c-time">Out</th>
-                  <th class="c-dur">Dur</th>
-                  <th>Primary</th>
-                  <th>Second</th>
-                  <th class="c-flags">Flags</th>
+                  <th class="c-num" data-i18n="s3.colNum">#</th>
+                  <th class="c-time" data-i18n="s3.colIn">In</th>
+                  <th class="c-time" data-i18n="s3.colOut">Out</th>
+                  <th class="c-dur" data-i18n="s3.colDur">Dur</th>
+                  <th data-i18n="s3.colPrimary">Primary</th>
+                  <th data-i18n="s3.colSecond">Second</th>
+                  <th class="c-flags" data-i18n="s3.colFlags">Flags</th>
                 </tr>
               </thead>
               <tbody id="cue-body"></tbody>
             </table>
-            <div class="table-empty" id="table-empty">Run the alignment to list cues.</div>
+            <div class="table-empty" id="table-empty" data-i18n="s3.tableEmpty">Run the alignment to list cues.</div>
           </div>
         </section>
       </section>
     </div>
 
     <div class="panel-foot">
-      <button class="btn ghost" data-back="2">Back</button>
-      <button class="btn primary" data-next="4">Continue to export</button>
+      <button class="btn ghost" data-back="2" data-i18n="common.back">Back</button>
+      <button class="btn primary" data-next="4" data-i18n="common.continue">Continue</button>
     </div>
   </section>
 
   <!-- ============================== STEP 4 ============================== -->
   <section class="panel" data-panel="4">
     <div class="panel-head">
-      <span class="eyebrow">Step 4</span>
-      <h2>Export Resolve-ready subtitles</h2>
-      <p class="lede">A primary SRT, a second-language SRT, one bilingual SRT for
-        burn-in, and a timing report for review.</p>
+      <span class="eyebrow" data-i18n="step4.eyebrow">Step 4</span>
+      <h2 data-i18n="s4.title">Export subtitles</h2>
+      <p class="lede" data-i18n="s4.lede">Primary, second-language, and bilingual SRTs, plus a timing
+        report.</p>
     </div>
 
+    <section class="card resolve-send" id="resolve-send">
+      <div class="card-head">
+        <h3 data-i18n="s4.resolveSend">Send to the Resolve timeline</h3>
+        <span class="pill" id="send-title" data-i18n="s4.sendIdle">not sent</span>
+      </div>
+      <div class="form-row">
+        <label class="field"><span data-i18n="s4.mode">Caption text</span>
+          <select id="send-mode">
+            <option value="bilingual" selected data-i18n="s4.modeBilingual">Bilingual</option>
+            <option value="primary" data-i18n="s4.modePrimary">Primary only</option>
+            <option value="secondary" data-i18n="s4.modeSecondary">Second only</option>
+          </select>
+        </label>
+        <label class="field"><span data-i18n="s4.track">Video track</span>
+          <select id="send-track"></select>
+        </label>
+        <label class="field"><span data-i18n="s4.conflict">Existing clips</span>
+          <select id="send-conflict">
+            <option value="new_track" data-i18n="s4.conflictNew">On a new track</option>
+            <option value="replace" data-i18n="s4.conflictReplace">Replace on track</option>
+            <option value="skip" data-i18n="s4.conflictSkip">Skip occupied cues</option>
+          </select>
+        </label>
+        <button class="btn primary" id="send-btn" data-i18n="s4.send">Send to timeline</button>
+      </div>
+      <p class="meta" id="send-meta" data-i18n="s4.sendNeedAlign">Run the alignment first.</p>
+    </section>
+
     <div class="grid two">
-      <section class="card">
-        <div class="card-head"><h3>Output folder</h3></div>
+      <section class="card" id="export-card">
+        <div class="card-head"><h3 data-i18n="s4.outdir">Output folder</h3></div>
+        <div class="form-row">
+          <label class="field"><span data-i18n="s4.exportMode">What to export</span>
+            <select id="export-mode">
+              <option value="all" data-i18n="s4.modeAll">All files</option>
+              <option value="bilingual" data-i18n="s4.modeBilingual">Bilingual</option>
+              <option value="primary" data-i18n="s4.modePrimary">Primary only</option>
+              <option value="secondary" data-i18n="s4.modeSecondary">Second only</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="export-media-name">
+            <span data-i18n="s4.mediaName">Name after the narration file</span></label>
+        </div>
+        <p class="meta" data-i18n="s4.mediaNameHint">Writes &lt;video&gt;.srt beside the video, replacing an existing file. Ignored for “All files”.</p>
         <div class="path-field">
-          <input id="outdir-path" placeholder="Choose a folder" spellcheck="false">
-          <button class="btn ghost" id="outdir-browse">Browse</button>
+          <input id="outdir-path" placeholder="Choose a folder" spellcheck="false" data-i18n-ph="s4.outdirPlaceholder">
+          <button class="btn ghost" id="outdir-browse" data-i18n="common.browse">Browse</button>
         </div>
         <ul class="file-list" id="export-files"></ul>
-        <button class="btn primary wide" id="export-btn">Export subtitles</button>
-        <p class="meta" id="export-meta">Nothing written yet.</p>
+        <button class="btn primary wide" id="export-btn" data-i18n="common.export">Export</button>
+        <p class="meta" id="export-meta" data-i18n="s4.exportMeta">Nothing written yet.</p>
       </section>
 
-      <section class="card resolve-card">
-        <div class="card-head"><h3>Into DaVinci Resolve</h3></div>
+      <details class="card resolve-card manual-route">
+        <summary class="card-head"><h3 data-i18n="s4.manualRoute">Manual SRT route</h3></summary>
         <ol class="steps">
-          <li>Set the timeline start timecode to <code>00:00:00:00</code>
-            (or set an offset in Step 3).</li>
-          <li>Media Pool → <em>Import Subtitle</em> → choose
-            <code>bilingual.srt</code> (or the per-language SRT).</li>
-          <li>Select it → <em>Insert Selected Subtitles to Timeline Using Timecode</em>.</li>
-          <li>Style the subtitle track in the Inspector. Pick a font covering
-            both scripts: Noto Sans CJK SC or PingFang SC.</li>
-          <li>Social platforms ignore embedded captions — burn in the bilingual
-            track for Douyin, WeChat Channels and Reels.</li>
+          <li data-i18n-html="s4.resolve1">Set the timeline start timecode to <code>00:00:00:00</code>
+            (or use an offset in Step 3).</li>
+          <li data-i18n-html="s4.resolve2">Media Pool → <em>Import Subtitle</em> → choose
+            <code>bilingual.srt</code>.</li>
+          <li data-i18n-html="s4.resolve3">Select it → <em>Insert Selected Subtitles to Timeline Using Timecode</em>.</li>
+          <li data-i18n-html="s4.resolve4">Style the subtitle track in the Inspector. Use a font that covers
+            both scripts — Noto Sans CJK SC or PingFang SC.</li>
+          <li data-i18n-html="s4.resolve5">Social platforms ignore embedded captions — burn in the bilingual
+            track for Douyin, WeChat Channels, and Reels.</li>
         </ol>
-        <p class="hint">Burn-in renders one track at a time, which is why the
-          bilingual file puts the primary line above the second on each cue.</p>
-      </section>
+      </details>
     </div>
 
     <div class="panel-foot">
-      <button class="btn ghost" data-back="3">Back</button>
-      <span class="foot-note">Alignment by Script2Subs · listening by AutoSubs (MIT)</span>
+      <button class="btn ghost" data-back="3" data-i18n="common.back">Back</button>
     </div>
   </section>
 </main>
-
-<footer class="footer">
-  <span id="footer-version">Script2Subs</span>
-  <span>Wording is never changed · MIT · built on
-    <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noreferrer">AutoSubs</a></span>
-</footer>
 
 <!-- folder / file picker -->
 <dialog id="browser-dialog" class="dialog">
   <div class="dialog-head">
     <div>
-      <h3 id="browse-title">Choose a file</h3>
+      <h3 id="browse-title" data-i18n="browse.fileTitle">Choose a file</h3>
       <p class="browse-path" id="browse-path"></p>
     </div>
-    <button class="icon-btn" id="browse-close" aria-label="Close">✕</button>
+    <button class="icon-btn" id="browse-close" aria-label="Close" data-i18n-title="common.close">✕</button>
   </div>
   <div class="dialog-tools">
-    <button class="btn ghost small" id="browse-up">↑ Up</button>
-    <button class="btn ghost small" id="browse-home">Home</button>
-    <button class="btn primary small" id="browse-pick-folder" hidden>Use this folder</button>
+    <button class="btn ghost small" id="browse-up" data-i18n="browse.up">↑ Up</button>
+    <button class="btn ghost small" id="browse-home" data-i18n="browse.home">Home</button>
+    <button class="btn primary small" id="browse-pick-folder" hidden data-i18n="browse.useFolder">Use this folder</button>
   </div>
   <div class="browse-list" id="browse-list"></div>
 </dialog>
 
 <dialog id="help-dialog" class="dialog help">
   <div class="dialog-head">
-    <h3>DaVinci Resolve checklist</h3>
-    <button class="icon-btn" id="help-close" aria-label="Close">✕</button>
+    <h3 data-i18n="help.title">DaVinci Resolve checklist</h3>
+    <button class="icon-btn" id="help-close" aria-label="Close" data-i18n-title="common.close">✕</button>
   </div>
   <div class="help-body">
-    <h4>Timecode</h4>
-    <p>The insert uses absolute timecode. Set <code>Project Settings → Master
+    <h4 data-i18n="help.timecodeTitle">Timecode</h4>
+    <p data-i18n-html="help.timecode">The insert uses absolute timecode. Set <code>Project Settings → Master
       Settings → Start TC</code> to <code>00:00:00:00</code>, or add an offset
       equal to your timeline start (e.g. <code>3600</code> for
       <code>01:00:00:00</code>).</p>
-    <h4>Bilingual burn-in</h4>
-    <p>Resolve renders one subtitle track at a time, so use
-      <code>bilingual.srt</code>: it has the primary line on top and the second
-      language beneath on every cue. Style it once at the track level.</p>
-    <h4>Fonts</h4>
-    <p>Use a font that covers both scripts — Noto Sans CJK SC or PingFang SC on
+    <h4 data-i18n="help.burnTitle">Bilingual burn-in</h4>
+    <p data-i18n-html="help.burn">Resolve renders one subtitle track at a time, so use
+      <code>bilingual.srt</code>: primary line on top, second language beneath,
+      on every cue. Style it once at the track level.</p>
+    <h4 data-i18n="help.fontsTitle">Fonts</h4>
+    <p data-i18n="help.fonts">Use a font that covers both scripts — Noto Sans CJK SC or PingFang SC on
       macOS. Western-only fonts fall back per glyph and can look uneven.</p>
-    <h4>Delivery</h4>
-    <p>YouTube takes the SRT as a caption file. Douyin, WeChat Channels and
+    <h4 data-i18n="help.deliveryTitle">Delivery</h4>
+    <p data-i18n="help.delivery">YouTube takes the SRT as a caption file. Douyin, WeChat Channels and
       Reels ignore embedded captions — burn the bilingual track into the
       picture for those, and keep a clean master.</p>
+  </div>
+</dialog>
+
+<dialog id="settings-dialog" class="dialog settings">
+  <div class="dialog-head">
+    <h3 data-i18n="settings.title">Settings</h3>
+    <button class="icon-btn" id="settings-close" aria-label="Close" data-i18n-title="common.close">✕</button>
+  </div>
+  <div class="settings-body">
+    <section class="settings-row">
+      <div class="settings-label">
+        <h4 data-i18n="settings.language">Language</h4>
+        <p class="meta" data-i18n="settings.languageHint">Interface language</p>
+      </div>
+      <div class="segmented" id="lang-choice" role="group" aria-label="Language">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="zh">中文</button>
+      </div>
+    </section>
+
+    <section class="settings-about">
+      <h4 data-i18n="settings.about">About</h4>
+      <p class="about-version">
+        <span data-i18n="settings.version">Version</span>
+        <b id="about-version">—</b>
+      </p>
+      <h4 class="sub" data-i18n="settings.licenseTitle">License</h4>
+      <p data-i18n="settings.license">Script2Subs is MIT licensed — free to use and modify. It is built on
+        AutoSubs (MIT). The optional MMS forced-alignment weights download with
+        AutoSubs and are CC BY-NC 4.0, non-commercial only; they are not
+        bundled here.</p>
+      <p class="meta"><a href="https://github.com/tiggertian/script2subs" target="_blank"
+        rel="noreferrer" data-i18n="settings.links">Source and releases</a></p>
+    </section>
   </div>
 </dialog>
 

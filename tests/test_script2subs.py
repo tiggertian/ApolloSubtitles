@@ -70,6 +70,24 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(len(units), 2)  # not duplicated
         self.assertEqual(units[0][0], 1.0)
 
+    def test_whisper_cpp_json(self):
+        data = {"transcription": [{
+            "offsets": {"from": 1000, "to": 2500},
+            "text": " Hello world!",
+            "tokens": [
+                {"text": "[_BEG_]", "offsets": {"from": 0, "to": 0}},
+                {"text": " Hello", "offsets": {"from": 1000, "to": 1600}},
+                {"text": " world", "offsets": {"from": 1600, "to": 2200}},
+                {"text": "!", "offsets": {"from": 2200, "to": 2300}},
+            ],
+        }]}
+        path = os.path.join(tempfile.mkdtemp(), "w.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        units, kind = parse_json(path)
+        self.assertEqual(kind, "word")
+        self.assertEqual(units, [(1.0, 1.6, "Hello"), (1.6, 2.3, "world!")])
+
     def test_srt_round_trip(self):
         path = os.path.join(tempfile.mkdtemp(), "a.srt")
         write_srt(path, [(1.5, 2.25, "one"), (2.5, 3.0, "two")])
@@ -207,6 +225,41 @@ class PipelineTests(unittest.TestCase):
             f.write("一\n")
         with self.assertRaises(ScriptError):
             read_pair(en, zh)
+
+    def test_secondary_only_named_after_media_and_text_edits(self):
+        folder = tempfile.mkdtemp()
+        en, zh, timings = write_demo(os.path.join(folder, "scripts"))
+        primary, secondary = read_pair(en, zh)
+        result = align_scripts(primary, secondary, timings, Options())
+        result["cues"][0]["secondary"] = "改写后的第一句"
+
+        video = os.path.join(folder, "clip.MOV")
+        with open(video, "wb") as f:
+            f.write(b"movie")
+        out = os.path.join(folder, "out")
+        files = export_files(result, en, zh, out, mode="secondary",
+                             media_path=video, media_name=True)
+        self.assertEqual(files, [os.path.join(folder, "clip.srt")])
+        with open(files[0], encoding="utf-8") as f:
+            srt = f.read()
+        self.assertIn("改写后的第一句", srt)
+        self.assertNotIn("Welcome to our fencing club.", srt)
+        self.assertNotIn("欢迎来到我们的击剑俱乐部。", srt)
+
+    def test_bilingual_mode_and_missing_secondary(self):
+        folder = tempfile.mkdtemp()
+        en, zh, timings = write_demo(os.path.join(folder, "scripts"))
+        result = align_scripts(*read_pair(en, zh), timings, Options())
+        out = os.path.join(folder, "out")
+        files = export_files(result, en, zh, out, mode="bilingual")
+        self.assertEqual(files, [os.path.join(out, "bilingual.srt")])
+        with open(files[0], encoding="utf-8") as f:
+            self.assertIn("欢迎来到我们的击剑俱乐部。", f.read())
+
+        en_only = align_scripts(read_pair(en, zh)[0], [""] * 8, timings,
+                                Options())
+        with self.assertRaises(ScriptError):
+            export_files(en_only, en, "", out, mode="secondary")
 
 
 class EndToEndTests(unittest.TestCase):

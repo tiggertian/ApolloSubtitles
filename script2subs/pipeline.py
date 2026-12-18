@@ -163,32 +163,94 @@ def align_scripts(primary, secondary, timings_path, opts):
     }
 
 
-def export_files(result, primary_path, secondary_path, outdir):
-    """Write primary, secondary, bilingual SRTs and the timing report."""
+EXPORT_MODES = ("all", "bilingual", "primary", "secondary")
+
+
+def _stem(path, fallback):
+    if not path:
+        return fallback
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def export_files(result, primary_path, secondary_path, outdir, mode="all",
+                 media_path=None, media_name=False):
+    """Write SRTs from the aligned result.
+
+    ``mode`` picks what to write: ``all`` (primary, secondary, bilingual SRTs
+    and the timing report), ``bilingual``, ``primary`` or ``secondary``. With
+    ``media_name`` the chosen SRT is written next to ``media_path`` as
+    ``<media stem>.srt`` (replacing an existing file), which is what players
+    and editors load automatically.
+
+    Cue text comes from the result itself so text edits made in the review
+    step are exported; script files are only checked for staleness when they
+    still exist.
+    """
     if not result or not result.get("cues"):
         raise ScriptError("Run the alignment before exporting.")
+    if mode not in EXPORT_MODES:
+        raise ScriptError("Unknown export mode: %s" % mode)
     os.makedirs(outdir, exist_ok=True)
 
-    primary = read_lines(primary_path)
-    secondary = read_lines(secondary_path)
-    if len(primary) != len(secondary):
-        raise ScriptError("Scripts are no longer a 1:1 pair; re-check them.")
+    rows = result["cues"]
+    for path, label in ((primary_path, "primary"), (secondary_path, "secondary")):
+        if path and os.path.isfile(path):
+            lines = read_lines(path)
+            if len(lines) != len(rows):
+                raise ScriptError(
+                    "The %s script no longer matches the alignment; re-run "
+                    "alignment." % label)
 
-    cues = [(c["start"], c["end"], c["primary"]) for c in result["cues"]]
-    if len(cues) != len(primary):
-        raise ScriptError(
-            "The alignment used a different script version. Re-run alignment.")
+    cue_primary = [(c["start"], c["end"], c.get("primary") or "") for c in rows]
+    second_lines = [c.get("secondary") or "" for c in rows]
+    cue_secondary = [(c["start"], c["end"], text)
+                     for c, text in zip(rows, second_lines)]
+    has_secondary = bool(secondary_path) or any(second_lines)
 
-    primary_out = os.path.join(
-        outdir, os.path.splitext(os.path.basename(primary_path))[0] + ".srt")
-    secondary_out = os.path.join(
-        outdir, os.path.splitext(os.path.basename(secondary_path))[0] + ".srt")
+    if mode == "secondary" and not has_secondary:
+        raise ScriptError("There is no second-language script to export.")
+
+    if media_name and mode != "all":
+        if not media_path:
+            raise ScriptError("Choose the narration media to name the SRT after.")
+        target = os.path.join(
+            os.path.dirname(os.path.abspath(media_path)),
+            _stem(media_path, "subtitles") + ".srt")
+        if mode == "bilingual":
+            write_srt(target, cue_primary, second=second_lines)
+        elif mode == "secondary":
+            write_srt(target, cue_secondary)
+        else:
+            write_srt(target, cue_primary)
+        return [target]
+
+    primary_out = os.path.join(outdir, _stem(primary_path, "primary") + ".srt")
+    secondary_out = os.path.join(outdir,
+                                 _stem(secondary_path, "secondary") + ".srt")
     bilingual_out = os.path.join(outdir, "bilingual.srt")
     report_out = os.path.join(outdir, "timing_report.csv")
 
-    write_srt(primary_out, cues)
-    write_srt(secondary_out, [(st, et, secondary[i])
-                              for i, (st, et, _) in enumerate(cues)])
-    write_srt(bilingual_out, cues, second=secondary)
-    write_report(report_out, cues, secondary)
-    return [primary_out, secondary_out, bilingual_out, report_out]
+    if mode == "bilingual":
+        if not has_secondary:
+            raise ScriptError("There is no second-language script to export.")
+        write_srt(bilingual_out, cue_primary, second=second_lines)
+        return [bilingual_out]
+    if mode == "primary":
+        write_srt(primary_out, cue_primary)
+        return [primary_out]
+    if mode == "secondary":
+        write_srt(secondary_out, cue_secondary)
+        return [secondary_out]
+
+    write_srt(primary_out, cue_primary)
+    files = [primary_out]
+    if has_secondary:
+        write_srt(secondary_out, cue_secondary)
+        files.append(secondary_out)
+    write_srt(bilingual_out, cue_primary,
+              second=second_lines if has_secondary else None)
+    files.append(bilingual_out)
+    write_report(report_out, cue_primary,
+                 second_lines if has_secondary else None)
+    files.append(report_out)
+    return files

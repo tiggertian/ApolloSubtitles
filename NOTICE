@@ -10,9 +10,16 @@ https://github.com/tmoroney/auto-subs
 AutoSubs is MIT licensed (see its repository for the full text).
 
 Script2Subs invokes the `autosubs` command-line interface and reads the JSON
-word timings that AutoSubs writes. No AutoSubs source code is included in this
-repository. Script2Subs is an independent project and is not affiliated with,
-endorsed by, or sponsored by AutoSubs or its authors.
+word timings that AutoSubs writes. Script2Subs is an independent project and is
+not affiliated with, endorsed by, or sponsored by AutoSubs or its authors.
+
+Caption template asset
+----------------------
+`script2subs/resources/caption-bin.drb` is a DaVinci Resolve media-pool bin
+containing a simple Fusion Text+ title, taken from the official AutoSubs app
+(MIT licensed; see `script2subs/resources/AutoSubs-LICENSE.txt`). It is used
+only to place subtitle clips on a Resolve timeline. No AutoSubs source code is
+included in this repository.
 
 The alignment, script re-flow, bilingual pairing, diagnostics, desktop UI and
 SRT generation in this repository are original to Script2Subs.

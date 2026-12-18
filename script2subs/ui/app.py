@@ -89,8 +89,14 @@ def main(argv=None):
     url = "http://%s:%d/" % (host, port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    engine = "AutoSubs found" if find_autosubs() else \
-        "AutoSubs not on PATH (install it to transcribe)"
+    from ..whisper import engine_info
+    info = engine_info()
+    if find_autosubs():
+        engine = "AutoSubs found"
+    elif info["binary"] and info["models"]:
+        engine = "whisper.cpp (%s)" % info["default"]["name"]
+    else:
+        engine = "no transcriber found (install AutoSubs or whisper-cli)"
     print("Script2Subs %s — %s" % (state.snapshot()["version"], engine))
     print("serving %s  (Ctrl+C to quit)" % url)
 

@@ -4,18 +4,23 @@
     script2subs --timings narration.json
     script2subs ui
     script2subs reflow --dry-run
+    script2subs resolve status
+    script2subs resolve import-audio --out .
+    script2subs resolve send --timings narration.json
 
 The flat form (no subcommand) aligns scripts; `ui` and `reflow` are
 convenience entry points for the desktop app and for re-breaking scripts.
 """
 
 import argparse
+import json
 import os
 import subprocess
 import sys
 
 from . import __version__
-from .autosubs import autosubs_command, autosubs_env
+from . import whisper
+from .autosubs import autosubs_command, autosubs_env, find_autosubs
 from .errors import ScriptError
 from .pipeline import Options, align_scripts, export_files, read_pair
 from .tools import reflow as apply_reflow
@@ -104,7 +109,11 @@ def build_parser():
 
 
 def ensure_transcript(args):
-    """Return the path of a transcript JSON, running AutoSubs if needed."""
+    """Return the path of a transcript JSON, running a transcriber if needed.
+
+    AutoSubs is preferred; when it is not installed (or cannot start) a local
+    whisper.cpp binary with a ggml model is used instead.
+    """
     audio = os.path.abspath(args.audio)
     if not os.path.exists(audio):
         raise ScriptError("Audio not found: %s" % audio)
@@ -116,23 +125,33 @@ def ensure_transcript(args):
         print("reusing transcript %s" % json_path)
         return json_path
 
-    cmd = [autosubs_command(), audio, "-m", args.model, "-f", "json", "-o", json_path]
-    if args.lang:
-        cmd += ["-l", args.lang]
-    if not args.no_forced_alignment:
-        cmd.append("--forced-alignment")
-    print("transcribing with AutoSubs (%s)..." % args.model)
-    try:
-        subprocess.run(cmd, check=True, env=autosubs_env())
-    except FileNotFoundError:
-        raise ScriptError(
-            "autosubs not found on PATH; install AutoSubs "
-            "(https://github.com/tmoroney/auto-subs) or pass --timings")
-    except subprocess.CalledProcessError as exc:
-        raise ScriptError("AutoSubs failed with exit code %d" % exc.returncode)
+    if find_autosubs():
+        cmd = [autosubs_command(), audio, "-m", args.model, "-f", "json",
+               "-o", json_path]
+        if args.lang:
+            cmd += ["-l", args.lang]
+        if not args.no_forced_alignment:
+            cmd.append("--forced-alignment")
+        print("transcribing with AutoSubs (%s)..." % args.model)
+        try:
+            subprocess.run(cmd, check=True, env=autosubs_env())
+        except FileNotFoundError:
+            raise ScriptError(
+                "autosubs not found on PATH; install AutoSubs "
+                "(https://github.com/tmoroney/auto-subs) or pass --timings")
+        except subprocess.CalledProcessError as exc:
+            raise ScriptError("AutoSubs failed with exit code %d" % exc.returncode)
+        if not os.path.exists(json_path):
+            raise ScriptError("AutoSubs did not write %s" % json_path)
+        return json_path
 
-    if not os.path.exists(json_path):
-        raise ScriptError("AutoSubs did not write %s" % json_path)
+    if not whisper.find_whisper():
+        raise ScriptError(
+            "Neither AutoSubs nor whisper-cli was found on PATH; install one "
+            "of them or pass --timings")
+    whisper.transcribe_file(
+        audio, json_path, os.path.dirname(json_path), model_name=args.model,
+        language=args.lang)
     return json_path
 
 
@@ -223,6 +242,101 @@ def reflow_main(argv):
     return 0
 
 
+def resolve_main(argv):
+    """Talk to an open DaVinci Resolve: status, import audio, send captions."""
+    from . import resolve as rs
+
+    parser = argparse.ArgumentParser(
+        prog="script2subs resolve",
+        description="Read the current Resolve timeline, render its audio for "
+                    "transcription, and place aligned captions back on it.")
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("status", help="report whether Resolve is reachable")
+    sub.add_parser("timeline", help="print the current project and timeline")
+
+    imp = sub.add_parser("import-audio", help="render the timeline audio to WAV")
+    imp.add_argument("--out", default=".", help="folder for the WAV (default: .)")
+    imp.add_argument("--track", type=int, action="append", dest="tracks",
+                     help="audio track to include (repeatable; default: all)")
+    imp.add_argument("--use-in-out", action="store_true",
+                     help="render the timeline in/out range instead of all")
+
+    send = sub.add_parser("send", help="align scripts and place captions")
+    _add_timing_args(send)
+    send.add_argument("--timings", required=True,
+                      help="AutoSubs JSON or SRT of the narration")
+    send.add_argument("--mode", choices=["bilingual", "primary", "secondary"],
+                      default="bilingual", help="caption text (default: bilingual)")
+    send.add_argument("--track", default="new",
+                      help="1-based video track, or 'new' (default)")
+    send.add_argument("--conflict",
+                      choices=["new_track", "replace", "skip"],
+                      default="new_track",
+                      help="how to handle clips on the target track")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "status":
+            info = rs.status()
+            print(json.dumps(info, indent=2))
+            return 0 if info.get("available") else 1
+
+        if args.action == "timeline":
+            info = rs.timeline_info()
+            print("%s / %s" % (info["project"], info["timeline"]))
+            print("%.3f fps · start %s · %.2fs · %d video / %d audio tracks"
+                  % (info["fps"], info["start_tc"], info["duration_seconds"],
+                     info["video_tracks"], info["audio_tracks"]))
+            return 0
+
+        if args.action == "import-audio":
+            last = {"pct": -10}
+
+            def progress(phase, pct):
+                if phase == "rendering" and pct - last["pct"] < 10:
+                    return
+                last["pct"] = pct
+                print("  %s %d%%" % (phase, pct))
+
+            result = rs.export_timeline_audio(
+                os.path.abspath(os.path.expanduser(args.out)),
+                args.tracks or [], args.use_in_out, progress=progress)
+            if result.get("cancelled"):
+                print("cancelled")
+                return 2
+            if not result.get("ok"):
+                raise ScriptError(result.get("error") or "audio render failed")
+            print("wrote %s" % result["path"])
+            print("audio starts at the timeline's %.3fs mark — pass "
+                  "--offset %.3f when aligning"
+                  % (result["offset_seconds"], result["offset_seconds"]))
+            return 0
+
+        if args.action == "send":
+            opts = Options(offset=args.offset, min_dur=args.min_dur,
+                           gap=args.gap, hold=args.hold, linger=args.linger,
+                           max_primary=args.max_chars,
+                           max_secondary=args.max_chars_secondary,
+                           min_len=args.min_len)
+            primary, secondary = read_pair(args.en, args.zh)
+            result = align_scripts(primary, secondary, args.timings, opts)
+            sent = rs.insert_captions(result["cues"], mode=args.mode,
+                                      track=args.track, conflict=args.conflict)
+            print("placed %d caption(s) on video track %d%s"
+                  % (sent["placed"], sent["track"],
+                     " (new)" if sent["created_track"] else ""))
+            if sent["skipped"]:
+                print("skipped %d cue(s) outside the timeline or occupied"
+                      % sent["skipped"])
+            for warning in sent["errors"]:
+                print("warning: %s" % warning)
+            return 0
+    except (ScriptError, ValueError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in ("ui", "serve"):
@@ -232,6 +346,8 @@ def main(argv=None):
         return reflow_main(argv[1:])
     if argv and argv[0] == "align":
         return align_main(argv[1:])
+    if argv and argv[0] == "resolve":
+        return resolve_main(argv[1:])
     return align_main(argv)
 
 
