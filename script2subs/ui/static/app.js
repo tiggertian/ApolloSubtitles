@@ -10,7 +10,6 @@ const ui = {
   data: null,
   lang: "en",
   theme: "light",
-  mode: "resolve",
   step: 1,
   filter: "all",
   query: "",
@@ -24,6 +23,7 @@ const ui = {
   resolveStatus: null,
   resolveAt: 0,
   sending: false,
+  aligning: false,
   playerKey: null,
   player: null,
   cues: [],
@@ -32,6 +32,18 @@ const ui = {
   waveDrawn: 0,
   exported: [],
   reflow: null,
+  resultSig: "",
+  sentSig: "",
+  stale: false,
+  auto: {
+    transcribeFor: "",
+    alignFor: "",
+    running: false,
+    timer: null,
+    queued: false,
+    error: "",
+    errorKind: "",
+  },
 };
 
 /* --------------------------------------------------------------- utilities */
@@ -91,7 +103,6 @@ function el(tag, cls, text) {
 
 const LANG_KEY = "s2s.lang";
 const THEME_KEY = "s2s.theme";
-const MODE_KEY = "s2s.mode";
 const ENGINE_KEY = "s2s.engine";
 const AUTOSUBS_MODELS = ["large-v3-turbo", "large-v3", "medium", "small",
   "parakeet", "moonshine-base"];
@@ -111,14 +122,12 @@ const I18N = {
     "topbar.help": "Resolve guide",
     "topbar.theme": "Toggle light or dark",
     "topbar.settings": "Settings",
-    "step.source": "Source",
-    "step.scripts": "Scripts",
-    "step.review": "Review",
-    "step.export": "Export",
+    "step.addSource": "Your media",
+    "step.addScript": "Your script",
+    "step.addCaptions": "Your captions",
     "step1.eyebrow": "Step 1",
     "step2.eyebrow": "Step 2",
     "step3.eyebrow": "Step 3",
-    "step4.eyebrow": "Step 4",
     "common.browse": "Browse",
     "common.continue": "Continue",
     "common.back": "Back",
@@ -128,15 +137,20 @@ const I18N = {
     "common.optional": "Optional",
     "common.close": "Close",
     "common.refresh": "Refresh",
-    "s1.title": "Narration and timings",
-    "s1.lede": "Transcribe the take, then Script2Subs times your script to it. Your wording is never changed.",
+    "adv.options": "Advanced options",
+    "s1.title": "Add your video or audio",
+    "s1.lede": "Use the timeline that's open in DaVinci Resolve, or choose a file. We'll listen to it and find where every line of your script is spoken — your wording is never changed.",
+    "s1.timelineTitle": "From DaVinci Resolve",
+    "s1.timelineHint": "We'll copy the timeline's audio and add your captions back to the timeline at the end.",
+    "s1.useTimeline": "Use this timeline",
+    "s1.fileTitle": "Audio or video file",
     "s1.narration": "Narration",
-    "s1.audioLabel": "Audio or video file",
+    "s1.audioLabel": "Your video or audio",
     "s1.audioMeta": "No file selected.",
-    "s1.timings": "Timings",
+    "s1.timings": "Already have timings?",
     "s1.timingsLabel": "AutoSubs JSON or an SRT of the narration",
-    "s1.timingsMeta": "No timings yet. Transcribe below or reuse a file.",
-    "s1.transcribe": "Transcribe",
+    "s1.timingsMeta": "No timings yet.",
+    "s1.transcribe": "Transcription settings",
     "s1.transcribeBtn": "Transcribe",
     "s1.engine": "Engine",
     "s1.engineAuto": "Automatic",
@@ -153,12 +167,18 @@ const I18N = {
     "s1.useInOut": "Use timeline in/out",
     "s1.importAudio": "Import timeline audio",
     "s1.renderLog": "Timeline audio",
-    "s1.importDone": "Timeline audio imported",
+    "s1.importDone": "Timeline audio ready",
     "s1.importSummary": "{name} · offset {offset}s",
     "resolve.checking": "checking…",
     "resolve.running": "Resolve connected",
+    "resolve.offlineShort": "not connected",
+    "resolve.checkAgain": "Check again",
     "resolve.offline": "Resolve is offline — open Resolve and enable External scripting (Local).",
     "resolve.timelineMeta": "{timeline} · {fps} fps · start {tc}",
+    "source.resolveOfflineHint": "DaVinci Resolve isn't connected. Open Resolve with your project, then press Check again — or choose a file above.",
+    "source.noTimelineHint": "Resolve is connected, but no timeline is open. Open your timeline, then press Check again — or choose a file above.",
+    "src.timelineLoaded": "Using timeline audio · offset {offset}s",
+    "resolve.hint": "Use the timeline open in Resolve to get captions placed straight back on it.",
     "render.phase.setup": "preparing",
     "render.phase.rendering": "rendering",
     "render.phase.finalizing": "finalizing",
@@ -171,31 +191,31 @@ const I18N = {
     "render.cancelled": "Timeline audio render cancelled",
     "render.cancel": "Cancel",
     "src.fromTimeline": "from the Resolve timeline",
-    "s2.title": "Two scripts, one cue per line",
-    "s2.lede": "Both files need the same number of lines. Line N pairs with line N. Re-flowing only moves breaks, never words.",
-    "s2.primary": "Primary script",
-    "s2.primaryLabel": "Usually English",
-    "s2.secondary": "Second script",
+    "s2.title": "Add your script",
+    "s2.lede": "Pick a plain-text file with one caption per line. A second language is optional — if you add one, keep the same number of lines.",
+    "s2.primary": "Main script",
+    "s2.primaryLabel": "The narration's language — usually English",
+    "s2.secondary": "Second language",
     "s2.secondaryLabel": "Usually Chinese",
     "s2.noScript": "No script selected.",
-    "s2.pairInitial": "Choose both scripts to check the pairing.",
+    "s2.pairInitial": "Choose your script to continue.",
     "s2.reflow": "Re-flow for readability",
     "s2.maxPrimary": "Max chars, primary",
     "s2.maxSecondary": "Max chars, second",
     "s2.minLen": "Min line length",
-    "s3.title": "Review against the take",
-    "s3.lede": "One cue per line. Click a cue to hear it; flags mark lines that are long, fast, or end weakly.",
+    "s3.title": "Get your captions",
+    "s3.lede": "Check a few lines, then put the captions on your Resolve timeline or save them as subtitle files. Click a cue to hear it.",
     "s3.timing": "Timing",
     "s3.offset": "Offset (s)",
     "s3.minDur": "Min duration",
     "s3.gap": "Gap (s)",
     "s3.hold": "Hold (s)",
     "s3.linger": "Linger (s)",
-    "s3.runAlign": "Run alignment",
-    "s3.stale": "Options changed — re-run alignment to apply them.",
+    "s3.runAlign": "Update captions",
+    "s3.stale": "Options changed — press Update captions to apply them.",
     "s3.checks": "Checks",
     "diag.empty": "Align to see diagnostics.",
-    "s3.playerEmpty": "Choose the narration in Step 1 to preview it.",
+    "s3.playerEmpty": "Add your video or audio in Step 1 to preview it.",
     "s3.playerEmptyCue": "No cue here.",
     "s3.search": "Search cues…",
     "s3.filterAll": "All cues",
@@ -210,19 +230,38 @@ const I18N = {
     "s3.colPrimary": "Primary",
     "s3.colSecond": "Second",
     "s3.colFlags": "Flags",
-    "s3.tableEmpty": "Run the alignment to list cues.",
-    "s4.title": "Export subtitles",
-    "s4.lede": "Primary, second-language, and bilingual SRTs, plus a timing report.",
+    "s3.tableEmpty": "Your captions will list here once they're ready.",
+    "deliver.title": "Your captions",
+    "deliver.empty": "Your captions will appear here once your script is matched to the audio.",
+    "deliver.ready": "{n} captions, timed to your audio",
+    "deliver.matched": "{pct}% of your script matched",
+    "deliver.flags": "{n} line(s) to double-check",
+    "deliver.send": "Put captions on the timeline",
+    "deliver.save": "Save subtitle files",
+    "deliver.openFolder": "Open folder",
+    "deliver.sendHint": "Adds the captions on a new video track in Resolve.",
+    "deliver.sentDone": "On the timeline",
+    "deliver.sentAgain": "Captions changed since last sent — send again to update.",
+    "deliver.noCaptions": "Make the captions first.",
+    "adv.resolveOptions": "Resolve captions",
+    "adv.exportOptions": "Subtitle files",
+    "work.transcribing": "Transcribing your audio — this can take a minute…",
+    "work.importing": "Copying timeline audio ({phase} · {pct}%)",
+    "work.makingCaptions": "Matching your script to the audio…",
+    "work.retry": "Try again",
+    "work.openAdvanced": "Advanced options",
+    "err.transcribeFailed": "Transcription didn't work. Check the transcription settings under Advanced options, then try again.",
+    "err.alignFailed": "Couldn't match the script to the audio. Check the script, then try again.",
+    "err.renderFailed": "Couldn't copy the timeline audio: {err}",
+    "err.busy": "One moment — the current step has to finish first.",
     "s4.outdir": "Output folder",
     "s4.outdirPlaceholder": "Choose a folder",
     "s4.exportMeta": "Nothing written yet.",
-    "s4.resolve": "Into DaVinci Resolve",
-    "s4.resolve1": "Set the timeline start timecode to <code>00:00:00:00</code> (or use an offset in Step 3).",
+    "s4.resolve1": "Set the timeline start timecode to <code>00:00:00:00</code> (or set an offset under Advanced options).",
     "s4.resolve2": "Media Pool → <em>Import Subtitle</em> → choose <code>bilingual.srt</code>.",
     "s4.resolve3": "Select it → <em>Insert Selected Subtitles to Timeline Using Timecode</em>.",
     "s4.resolve4": "Style the subtitle track in the Inspector. Use a font that covers both scripts — Noto Sans CJK SC or PingFang SC.",
     "s4.resolve5": "Social platforms ignore embedded captions — burn in the bilingual track for Douyin, WeChat Channels, and Reels.",
-    "s4.resolveSend": "Send to the Resolve timeline",
     "s4.manualRoute": "Manual SRT route",
     "s4.mode": "Caption text",
     "s4.modeAll": "All files",
@@ -241,7 +280,7 @@ const I18N = {
     "s4.send": "Send to timeline",
     "s4.sending": "Sending…",
     "s4.sendIdle": "not sent",
-    "s4.sendNeedAlign": "Run the alignment first.",
+    "s4.sendNeedAlign": "Make the captions first.",
     "s4.sendReady": "ready to send",
     "s4.sent": "Sent {n} caption(s)",
     "s4.sentMeta": "Track {track} · {mode}",
@@ -286,16 +325,18 @@ const I18N = {
     "src.audioGone": "That audio file is no longer there.",
     "src.noFile": "No file selected.",
     "src.timingsGone": "Timings file not found. Re-transcribe or choose another file.",
-    "src.timingsNone": "No timings yet. Transcribe below, or reuse an existing JSON.",
+    "src.timingsNone": "No timings yet. Transcribe or reuse a file.",
     "script.lines": "{n} lines",
     "script.cjk": "CJK (no word spaces)",
     "script.space": "space-delimited words",
     "script.notFound": "Script not found.",
     "script.none": "No script selected.",
-    "script.pairBoth": "Choose both scripts to check the pairing.",
-    "script.pairOther": "Choose the other script to check the pairing.",
+    "script.pairBoth": "Choose your main script to continue.",
+    "script.pairOther": "Choose your main script to continue.",
+    "script.pairSingle": "{a} lines. No second language — captions will use only the main script.",
+    "script.pairMissingSecondary": "Second script not found. Choose it again, or clear the field.",
     "script.pairOk": "{a} ↔ {b} lines. One line from each script per cue.",
-    "script.pairBad": "Line counts differ: {a} vs {b}. The scripts must be a 1:1 pair before aligning.",
+    "script.pairBad": "Line counts differ: {a} vs {b}. The scripts must match line for line before aligning.",
     "job.running": "running…",
     "job.done": "done",
     "job.exit": "exit {n}",
@@ -304,7 +345,7 @@ const I18N = {
     "transcribe.running": "Transcribing…",
     "transcribe.idle": "Transcribe",
     "result.cues": "{n} cues",
-    "result.notRun": "not run",
+    "result.notRun": "not ready",
     "diag.cues": "Cues",
     "diag.matched": "Matched",
     "diag.tooFast": "Too fast",
@@ -323,7 +364,7 @@ const I18N = {
     "flag.secondPrefix": "2nd ",
     "flag.tooltip": "{cps} chars/sec ({dur}s)",
     "cue.noMatch": "No cue matches this filter.",
-    "cue.alignFirst": "Run the alignment to list cues.",
+    "cue.alignFirst": "Your captions will list here once they're ready.",
     "cue.count": "{shown} / {total} cues",
     "cue.none": "No cue at this point in the take.",
     "reflow.confirm": "Re-flow both scripts in place? Originals are kept as *.orig.txt.",
@@ -349,17 +390,12 @@ const I18N = {
     "path.key.secondary": "the second script",
     "path.outdirSet": "Output folder set",
     "export.written": "Wrote {n} files to {dir}",
-    "export.ready": "Ready to export. Bilingual SRT is what you burn in.",
-    "export.first": "Run the alignment first, then export.",
+    "export.ready": "Ready to save. The bilingual file is the one to burn in.",
+    "export.first": "Once your captions are ready, save them here.",
     "export.reveal": "Reveal",
     "export.notWritten": "not written",
     "export.done": "Exported {n} files",
     "app.unreachable": "Could not reach Script2Subs: {err}",
-    "mode.resolve": "DaVinci Resolve",
-    "mode.local": "Local files",
-    "mode.hintResolve": "Pull the timeline’s audio, then place captions back on it.",
-    "mode.hintLocal": "Work from audio and script files on disk, then export SRTs.",
-    "mode.sourceLoaded": "Narration: {name} · offset {offset}s",
     "tcol.text": "Text",
     "s1.transcriptEditor": "Edit transcript & word timings",
     "s1.transcriptHint": "Fix auto-transcribed words and their in/out times, then re-align.",
@@ -387,14 +423,12 @@ const I18N = {
     "topbar.help": "Resolve 指南",
     "topbar.theme": "切换明暗主题",
     "topbar.settings": "设置",
-    "step.source": "素材",
-    "step.scripts": "脚本",
-    "step.review": "校对",
-    "step.export": "导出",
+    "step.addSource": "你的素材",
+    "step.addScript": "你的脚本",
+    "step.addCaptions": "你的字幕",
     "step1.eyebrow": "第 1 步",
     "step2.eyebrow": "第 2 步",
     "step3.eyebrow": "第 3 步",
-    "step4.eyebrow": "第 4 步",
     "common.browse": "浏览",
     "common.continue": "继续",
     "common.back": "返回",
@@ -404,16 +438,21 @@ const I18N = {
     "common.optional": "可选",
     "common.close": "关闭",
     "common.refresh": "刷新",
-    "s1.title": "旁白与时间轴",
-    "s1.lede": "先转写录音，Script2Subs 会把你的脚本对齐到这条时间轴上。文字内容始终不变。",
+    "adv.options": "高级选项",
+    "s1.title": "添加视频或音频",
+    "s1.lede": "使用 DaVinci Resolve 中打开的时间线，或选择文件。我们会聆听音频，找出脚本每一行被说出的位置——文字内容始终不变。",
+    "s1.timelineTitle": "来自 DaVinci Resolve",
+    "s1.timelineHint": "我们会复制时间线的音频，最后把字幕加回时间线。",
+    "s1.useTimeline": "使用此时间线",
+    "s1.fileTitle": "音频或视频文件",
     "s1.narration": "旁白",
-    "s1.audioLabel": "音频或视频文件",
+    "s1.audioLabel": "你的视频或音频",
     "s1.audioMeta": "尚未选择文件。",
-    "s1.timings": "时间轴",
+    "s1.timings": "已有时间轴？",
     "s1.timingsLabel": "旁白的 AutoSubs JSON 或 SRT",
-    "s1.timingsMeta": "还没有时间轴。可在下方转写，或复用已有文件。",
-    "s1.transcribe": "转写",
-    "s1.transcribeBtn": "转写",
+    "s1.timingsMeta": "还没有时间轴。",
+    "s1.transcribe": "转写设置",
+    "s1.transcribeBtn": "开始转写",
     "s1.engine": "引擎",
     "s1.engineAuto": "自动",
     "s1.engineAutoSubs": "AutoSubs",
@@ -429,12 +468,18 @@ const I18N = {
     "s1.useInOut": "使用时间线入/出点",
     "s1.importAudio": "导入时间线音频",
     "s1.renderLog": "时间线音频",
-    "s1.importDone": "时间线音频已导入",
+    "s1.importDone": "时间线音频已就绪",
     "s1.importSummary": "{name} · 偏移 {offset} 秒",
     "resolve.checking": "正在检查…",
     "resolve.running": "Resolve 已连接",
+    "resolve.offlineShort": "未连接",
+    "resolve.checkAgain": "重新检查",
     "resolve.offline": "Resolve 未连接——请打开 Resolve 并启用外部脚本（本地）。",
     "resolve.timelineMeta": "{timeline} · {fps} fps · 起点 {tc}",
+    "source.resolveOfflineHint": "未检测到 DaVinci Resolve。请打开 Resolve 和你的项目，然后按“重新检查”——或直接在上方选择文件。",
+    "source.noTimelineHint": "Resolve 已连接，但没有打开的时间线。请打开时间线，然后按“重新检查”——或直接在上方选择文件。",
+    "src.timelineLoaded": "正在使用时间线音频 · 偏移 {offset} 秒",
+    "resolve.hint": "使用 Resolve 中打开的时间线，字幕可直接放回时间线。",
     "render.phase.setup": "准备中",
     "render.phase.rendering": "渲染中",
     "render.phase.finalizing": "收尾中",
@@ -447,31 +492,31 @@ const I18N = {
     "render.cancelled": "时间线音频渲染已取消",
     "render.cancel": "取消",
     "src.fromTimeline": "来自 Resolve 时间线",
-    "s2.title": "两份脚本，一行一条字幕",
-    "s2.lede": "两个文件的行数必须相同。第 N 行对应第 N 行。重排只移动断行位置，不改动文字。",
+    "s2.title": "添加你的脚本",
+    "s2.lede": "选择一个纯文本文件，每行一条字幕。第二语言是可选的——如果添加，行数必须相同。",
     "s2.primary": "主脚本",
-    "s2.primaryLabel": "通常是英文",
-    "s2.secondary": "第二脚本",
+    "s2.primaryLabel": "与旁白相同的语言——通常是英文",
+    "s2.secondary": "第二语言",
     "s2.secondaryLabel": "通常是中文",
     "s2.noScript": "尚未选择脚本。",
-    "s2.pairInitial": "选择两份脚本以检查配对。",
+    "s2.pairInitial": "选择脚本以继续。",
     "s2.reflow": "为易读性重排",
     "s2.maxPrimary": "主脚本字符上限",
     "s2.maxSecondary": "第二脚本字符上限",
     "s2.minLen": "最短行长",
-    "s3.title": "对照录音校对",
-    "s3.lede": "一行一条字幕。点击可试听；标记会指出过长、过快或结尾虚浮的行。",
+    "s3.title": "获取你的字幕",
+    "s3.lede": "检查几行字幕，然后把字幕放到 Resolve 时间线上，或保存为字幕文件。点击字幕可试听。",
     "s3.timing": "时间",
     "s3.offset": "偏移（秒）",
     "s3.minDur": "最短时长",
     "s3.gap": "间隔（秒）",
     "s3.hold": "保持（秒）",
     "s3.linger": "延留（秒）",
-    "s3.runAlign": "运行对齐",
-    "s3.stale": "选项已更改，请重新运行对齐以应用。",
+    "s3.runAlign": "更新字幕",
+    "s3.stale": "选项已更改——按“更新字幕”以应用。",
     "s3.checks": "检查",
     "diag.empty": "对齐后显示诊断信息。",
-    "s3.playerEmpty": "在第 1 步选择旁白后可在此预览。",
+    "s3.playerEmpty": "在第 1 步添加视频或音频后可在此预览。",
     "s3.playerEmptyCue": "此处没有字幕。",
     "s3.search": "搜索字幕…",
     "s3.filterAll": "全部字幕",
@@ -486,19 +531,38 @@ const I18N = {
     "s3.colPrimary": "主脚本",
     "s3.colSecond": "第二脚本",
     "s3.colFlags": "标记",
-    "s3.tableEmpty": "运行对齐以列出字幕。",
-    "s4.title": "导出字幕",
-    "s4.lede": "主脚本、第二语言和双语 SRT，以及时间报告。",
+    "s3.tableEmpty": "字幕生成后将在此列出。",
+    "deliver.title": "你的字幕",
+    "deliver.empty": "脚本与音频匹配后，字幕会显示在这里。",
+    "deliver.ready": "{n} 条字幕，已对齐音频",
+    "deliver.matched": "{pct}% 的脚本已匹配",
+    "deliver.flags": "{n} 行建议检查",
+    "deliver.send": "把字幕放到时间线",
+    "deliver.save": "保存字幕文件",
+    "deliver.openFolder": "打开文件夹",
+    "deliver.sendHint": "将在 Resolve 中新建一条视频轨道放置字幕。",
+    "deliver.sentDone": "已放到时间线",
+    "deliver.sentAgain": "字幕已更改——请重新发送以更新。",
+    "deliver.noCaptions": "请先生成字幕。",
+    "adv.resolveOptions": "Resolve 字幕设置",
+    "adv.exportOptions": "字幕文件",
+    "work.transcribing": "正在转写音频——可能需要一分钟…",
+    "work.importing": "正在复制时间线音频（{phase} · {pct}%）",
+    "work.makingCaptions": "正在把脚本匹配到音频…",
+    "work.retry": "再试一次",
+    "work.openAdvanced": "高级选项",
+    "err.transcribeFailed": "转写失败。请在“高级选项”中检查转写设置，然后重试。",
+    "err.alignFailed": "无法把脚本匹配到音频。请检查脚本，然后重试。",
+    "err.renderFailed": "无法复制时间线音频：{err}",
+    "err.busy": "请稍候——当前步骤完成后再试。",
     "s4.outdir": "输出文件夹",
     "s4.outdirPlaceholder": "选择文件夹",
     "s4.exportMeta": "尚未写入任何文件。",
-    "s4.resolve": "导入 DaVinci Resolve",
-    "s4.resolve1": "将时间线起始时间码设为 <code>00:00:00:00</code>（或在第 3 步使用偏移）。",
+    "s4.resolve1": "将时间线起始时间码设为 <code>00:00:00:00</code>（或在高级选项中设置偏移）。",
     "s4.resolve2": "媒体池 → <em>导入字幕</em> → 选择 <code>bilingual.srt</code>。",
     "s4.resolve3": "选中它 → <em>按时间码将所选字幕插入时间线</em>。",
     "s4.resolve4": "在检查器中设置字幕轨道样式。使用覆盖两种文字的字体——Noto Sans CJK SC 或 PingFang SC。",
     "s4.resolve5": "社交平台会忽略内嵌字幕——抖音、视频号和 Reels 请烧录双语轨道。",
-    "s4.resolveSend": "发送到 Resolve 时间线",
     "s4.manualRoute": "手动 SRT 流程",
     "s4.mode": "字幕文本",
     "s4.modeAll": "全部文件",
@@ -517,7 +581,7 @@ const I18N = {
     "s4.send": "发送到时间线",
     "s4.sending": "发送中…",
     "s4.sendIdle": "未发送",
-    "s4.sendNeedAlign": "请先运行对齐。",
+    "s4.sendNeedAlign": "请先生成字幕。",
     "s4.sendReady": "可以发送",
     "s4.sent": "已发送 {n} 条字幕",
     "s4.sentMeta": "轨道 {track} · {mode}",
@@ -562,14 +626,16 @@ const I18N = {
     "src.audioGone": "该音频文件已不存在。",
     "src.noFile": "尚未选择文件。",
     "src.timingsGone": "未找到时间轴文件。请重新转写或选择其他文件。",
-    "src.timingsNone": "还没有时间轴。可在下方转写，或复用已有的 JSON。",
+    "src.timingsNone": "还没有时间轴。会自动开始转写。",
     "script.lines": "{n} 行",
     "script.cjk": "中日韩文字（无词间空格）",
     "script.space": "以空格分词",
     "script.notFound": "未找到脚本。",
     "script.none": "尚未选择脚本。",
-    "script.pairBoth": "选择两份脚本以检查配对。",
-    "script.pairOther": "选择另一份脚本以检查配对。",
+    "script.pairBoth": "选择主脚本以继续。",
+    "script.pairOther": "选择主脚本以继续。",
+    "script.pairSingle": "{a} 行。没有第二语言——字幕将只使用主脚本。",
+    "script.pairMissingSecondary": "未找到第二脚本。请重新选择，或清空该字段。",
     "script.pairOk": "{a} ↔ {b} 行。每条字幕各取一行。",
     "script.pairBad": "行数不一致：{a} 与 {b}。对齐前两份脚本必须一一对应。",
     "job.running": "运行中…",
@@ -580,7 +646,7 @@ const I18N = {
     "transcribe.running": "转写中…",
     "transcribe.idle": "转写",
     "result.cues": "{n} 条字幕",
-    "result.notRun": "未运行",
+    "result.notRun": "未就绪",
     "diag.cues": "字幕",
     "diag.matched": "匹配",
     "diag.tooFast": "过快",
@@ -599,7 +665,7 @@ const I18N = {
     "flag.secondPrefix": "副 ",
     "flag.tooltip": "{cps} 字符/秒（{dur} 秒）",
     "cue.noMatch": "没有符合条件的字幕。",
-    "cue.alignFirst": "运行对齐以列出字幕。",
+    "cue.alignFirst": "字幕准备好后会显示在这里。",
     "cue.count": "{shown} / {total} 条",
     "cue.none": "录音此处没有字幕。",
     "reflow.confirm": "就地重排两份脚本？原文件会保存为 *.orig.txt。",
@@ -625,17 +691,12 @@ const I18N = {
     "path.key.secondary": "第二脚本",
     "path.outdirSet": "输出文件夹已设置",
     "export.written": "已写入 {n} 个文件至 {dir}",
-    "export.ready": "可以导出了。烧录时使用双语 SRT。",
-    "export.first": "请先运行对齐，再导出。",
+    "export.ready": "可以保存了。烧录用双语文件。",
+    "export.first": "字幕准备好后，可在这里保存。",
     "export.reveal": "显示",
     "export.notWritten": "未写入",
     "export.done": "已导出 {n} 个文件",
     "app.unreachable": "无法连接 Script2Subs：{err}",
-    "mode.resolve": "DaVinci Resolve",
-    "mode.local": "本地文件",
-    "mode.hintResolve": "导入时间线音频，再把字幕放回时间线。",
-    "mode.hintLocal": "使用磁盘上的音频和脚本文件，导出 SRT。",
-    "mode.sourceLoaded": "旁白：{name} · 偏移 {offset}s",
     "tcol.text": "文本",
     "s1.transcriptEditor": "编辑转写与词级时间",
     "s1.transcriptHint": "修正自动转写的词语及其入点/出点，然后重新对齐。",
@@ -701,43 +762,245 @@ function setLang(lang) {
 
 /* --------------------------------------------------------------- workflow */
 
-function preferredMode() {
-  const stored = localStorage.getItem(MODE_KEY);
-  if (stored === "resolve" || stored === "local") return stored;
-  return "resolve";
+function timelineReady() {
+  const st = ui.resolveStatus || (ui.data && ui.data.resolve) || {};
+  return Boolean(st.available && ui.resolveMeta);
 }
 
-function updateModeChoice() {
-  $$("#mode-choice button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.mode === ui.mode);
-  });
-  const hint = $("#mode-hint");
-  if (hint) {
-    hint.textContent = t(ui.mode === "local" ? "mode.hintLocal" : "mode.hintResolve");
+function workBusy() {
+  const d = ui.data;
+  const jobRunning = Boolean(d && d.job && d.job.running);
+  const renderRunning = Boolean(d && d.render && d.render.running);
+  return jobRunning || renderRunning || ui.auto.running || ui.aligning
+    || ui.sending;
+}
+
+function autoSettings() {
+  const engine = $("#engine");
+  const model = $("#model");
+  const lang = $("#lang");
+  const forced = $("#forced");
+  return {
+    engine: engine ? engine.value : "auto",
+    model: model ? model.value : "",
+    lang: lang ? lang.value.trim() : "",
+    forced: forced ? forced.checked : true,
+  };
+}
+
+function transcriptSig(d) {
+  const a = d.files && d.files.audio;
+  if (!a) return "";
+  const s = autoSettings();
+  return JSON.stringify([
+    a.path, a.mtime, a.size,
+    s.engine, s.model, s.lang, s.forced,
+    Boolean(d.files && d.files.timings),
+  ]);
+}
+
+function alignSig(d) {
+  const p = d.files && d.files.primary;
+  const tm = d.files && d.files.timings;
+  if (!p || !tm) return "";
+  const a = d.files.audio;
+  const s = d.files.secondary;
+  const paths = d.paths || {};
+  return JSON.stringify([
+    a ? [a.path, a.mtime, a.size] : null,
+    [p.path, p.lines, p.bytes],
+    paths.secondary || "",
+    s ? [s.path, s.lines, s.bytes] : null,
+    [tm.path, tm.bytes, tm.mtime],
+  ]);
+}
+
+function scriptsEligible(d) {
+  const p = d.files && d.files.primary;
+  if (!p) return false;
+  const s = d.files && d.files.secondary;
+  const secondaryPath = d.paths && d.paths.secondary;
+  if (secondaryPath) {
+    if (!s) return false;
+    if (p.lines !== s.lines) return false;
+  }
+  return true;
+}
+
+function resultSig(result) {
+  if (!result || !result.cues) return "";
+  return result.cues
+    .map((c) => [c.n, c.start, c.end, c.primary, c.secondary].join("\u0001"))
+    .join("\u0002");
+}
+
+function renderWork() {
+  const box = $("#work-status");
+  if (!box) return;
+  const d = ui.data;
+  const a = ui.auto;
+  const render = d && d.render;
+  const job = d && d.job;
+  let text = "";
+  let showRetry = false;
+  let showAction = false;
+  let showCancel = false;
+  let error = false;
+  if (render && render.running) {
+    const phase = t("render.phase." + (render.phase || "setup"));
+    text = t("work.importing", { phase, pct: Number(render.progress || 0) });
+    showCancel = true;
+    showAction = true;
+  } else if (job && job.running) {
+    text = t("work.transcribing");
+    showAction = true;
+  } else if (ui.auto.running || ui.aligning) {
+    text = t("work.makingCaptions");
+  } else if (a.error) {
+    text = a.error;
+    error = true;
+    showRetry = true;
+    showAction = a.errorKind === "transcribe" || a.errorKind === "render";
+  }
+  box.hidden = !text;
+  box.classList.toggle("bad", error);
+  const txt = $("#work-status-text");
+  if (txt) txt.textContent = text;
+  const retry = $("#work-retry");
+  if (retry) retry.hidden = !showRetry;
+  const action = $("#work-action");
+  if (action) action.hidden = !showAction;
+  const cancel = $("#render-cancel");
+  if (cancel) cancel.hidden = !showCancel;
+}
+
+function renderSourceChoice() {
+  const st = ui.resolveStatus || (ui.data && ui.data.resolve) || {};
+  const ready = Boolean(st.available && ui.resolveMeta);
+  const timeline = $("#timeline-card");
+  if (timeline) timeline.hidden = !ready;
+  const file = $("#file-source");
+  if (file) file.classList.toggle("is-primary", !ready);
+  const hint = $("#resolve-hint");
+  const hintText = $("#resolve-hint-text");
+  if (hint) hint.hidden = ready;
+  if (hintText && !ready) {
+    if (!st.checked) hintText.textContent = t("resolve.checking");
+    else if (st.available) hintText.textContent = t("source.noTimelineHint");
+    else hintText.textContent = t("source.resolveOfflineHint");
   }
 }
 
-function applyMode() {
-  const resolve = ui.mode !== "local";
-  const show = (sel, on) => {
-    const node = $(sel);
-    if (node) node.hidden = !on;
-  };
-  show("#resolve-import", resolve);
-  show("#resolve-send", resolve);
-  show("#narration-card", !resolve);
-  show("#timings-card", !resolve);
-  show("#export-card", !resolve);
-  show(".manual-route", !resolve);
-  updateModeChoice();
+function renderResultSummary() {
+  const box = $("#result-summary");
+  const d = ui.data;
+  if (!box || !d) return;
+  if (!d.result) {
+    box.hidden = true;
+    box.textContent = "";
+    return;
+  }
+  const s = d.result.summary || {};
+  const cues = d.result.cues || [];
+  const flagged = cues.filter((c) => (c.flags || []).length).length;
+  const parts = [t("deliver.ready", { n: s.cues != null ? s.cues : cues.length })];
+  if (s.match_pct != null) parts.push(t("deliver.matched", { pct: s.match_pct }));
+  if (flagged) parts.push(t("deliver.flags", { n: flagged }));
+  box.hidden = false;
+  box.textContent = parts.join(" · ");
 }
 
-function setMode(mode) {
-  ui.mode = mode === "local" ? "local" : "resolve";
-  localStorage.setItem(MODE_KEY, ui.mode);
-  applyMode();
-  if (ui.mode === "resolve" && (ui.step === 1 || ui.step === 4)) {
-    refreshResolve(true);
+function renderDelivery() {
+  const d = ui.data;
+  if (!d) return;
+  const has = Boolean(d.result);
+  const ready = has && !ui.stale;
+  const actions = $("#delivery-actions");
+  const empty = $("#delivery-empty");
+  if (actions) actions.hidden = !ready;
+  if (empty) empty.hidden = has;
+  renderResultSummary();
+  renderSend(d);
+  renderExport(d);
+}
+
+function updateContinueButtons() {
+  const d = ui.data;
+  const ready = Boolean(d && d.result);
+  $$('[data-next="3"]').forEach((btn) => { btn.disabled = !ready; });
+}
+
+function scheduleAutoChain() {
+  const a = ui.auto;
+  if (a.timer) return;
+  a.timer = setTimeout(() => {
+    a.timer = null;
+    if (a.running) {
+      a.queued = true;
+      return;
+    }
+    runAutoChain();
+  }, 0);
+}
+
+async function runAutoChain() {
+  const a = ui.auto;
+  const d = ui.data;
+  if (!d || !d.files || a.running) return;
+  const busy = (d.job && d.job.running) || (d.render && d.render.running)
+    || ui.aligning || ui.sending;
+  if (busy) return;
+  if (d.result) {
+    if (a.error && a.errorKind === "align") {
+      a.error = "";
+      a.errorKind = "";
+    }
+    renderWork();
+    return;
+  }
+  a.running = true;
+  try {
+    if (d.files.audio && !d.files.timings) {
+      const sig = transcriptSig(d);
+      if (sig && sig !== a.transcribeFor) {
+        a.transcribeFor = sig;
+        a.error = "";
+        a.errorKind = "";
+        renderWork();
+        const res = await startTranscription({ auto: true });
+        if (!res.ok) {
+          a.error = t("err.transcribeFailed");
+          a.errorKind = "transcribe";
+        }
+      }
+      return;
+    }
+    if (d.files.timings && scriptsEligible(d)) {
+      const sig = alignSig(d);
+      if (sig && sig !== a.alignFor) {
+        a.alignFor = sig;
+        a.error = "";
+        a.errorKind = "";
+        renderWork();
+        const res = await alignNow({ auto: true });
+        if (res.ok) {
+          a.error = "";
+          a.errorKind = "";
+          if (ui.step === 2) setStep(3);
+        } else if (res.error && res.error !== "busy") {
+          a.error = t("err.alignFailed");
+          a.errorKind = "align";
+        }
+      }
+      return;
+    }
+  } finally {
+    a.running = false;
+    renderWork();
+    if (a.queued) {
+      a.queued = false;
+      scheduleAutoChain();
+    }
   }
 }
 
@@ -748,15 +1011,16 @@ function refreshLanguageDependent() {
   renderScripts(ui.data);
   renderJob(ui.data.job);
   renderResult(ui.data.result);
-  renderExport(ui.data);
   renderResolveStatus(ui.resolveStatus || ui.data.resolve);
   renderResolveMeta(ui.resolveMeta);
   renderRender(ui.data.render);
-  renderSend(ui.data);
+  renderWork();
+  renderSourceChoice();
+  renderDelivery();
   renderReflow(ui.reflow);
-  applyMode();
   renderTranscript();
   updateTranscribeButton();
+  updateContinueButtons();
   updateLangChoice();
 }
 
@@ -790,7 +1054,7 @@ function toggleTheme() {
 /* ------------------------------------------------------------------- steps */
 
 function setStep(n) {
-  const num = Math.max(1, Math.min(4, Number(n) || 1));
+  const num = Math.max(1, Math.min(3, Number(n) || 1));
   ui.step = num;
   $$("#stepper .step").forEach((b) => {
     const s = Number(b.dataset.step);
@@ -801,15 +1065,14 @@ function setStep(n) {
     p.classList.toggle("active", Number(p.dataset.panel) === num);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if ((num === 1 || num === 4) && ui.mode === "resolve") refreshResolve();
+  if (num === 1 || num === 3) refreshResolve();
   if (num === 3) {
     setupPlayer();
     applyCueFilter();
+    renderDelivery();
   }
-  if (num === 4) {
-    renderExport(ui.data);
-    renderSend(ui.data);
-  }
+  if (num >= 2) scheduleAutoChain();
+  updateContinueButtons();
 }
 
 /* ------------------------------------------------------------------ render */
@@ -908,7 +1171,13 @@ function render(data) {
   if (data) ui.data = data;
   const d = ui.data;
   if (!d) return;
-  if (!d.result) ui.exported = [];
+
+  const sig = resultSig(d.result);
+  if (sig !== ui.resultSig) {
+    ui.resultSig = sig;
+    ui.exported = [];
+    ui.sentSig = "";
+  }
 
   renderEngineBadge(d);
   const about = $("#about-version");
@@ -934,15 +1203,17 @@ function render(data) {
   renderScripts(d);
   renderJob(d.job);
   renderResult(d.result);
-  renderExport(d);
   renderResolveStatus(d.resolve);
   renderResolveMeta(ui.resolveMeta);
   renderRender(d.render);
-  renderSend(d);
-  applyMode();
+  renderSourceChoice();
+  renderDelivery();
+  renderWork();
+  updateContinueButtons();
   renderTranscript();
   if ($("#transcript-editor") && $("#transcript-editor").open) loadTranscript();
   updateTranscribeButton();
+  scheduleAutoChain();
 }
 
 function bindValue(sel, value) {
@@ -985,30 +1256,13 @@ function renderSource(d) {
       : t("src.timingsNone");
   }
 
-  const as = $("#autosubs-state");
-  const w = d.engine.whisper || {};
-  if (d.engine.autosubs) {
-    as.textContent = "AutoSubs";
-    as.className = "pill ok";
-    as.title = d.engine.autosubs;
-  } else if (w.binary && w.models && w.models.length) {
-    as.textContent = "whisper.cpp";
-    as.className = "pill ok";
-    as.title = w.binary;
-  } else {
-    as.textContent = t("kind.notFound");
-    as.className = "pill warn";
-    as.title = t("engine.noneTitle");
-  }
   applyEngineChoice(d);
 
   const rsrc = $("#resolve-source-meta");
   if (rsrc) {
     if (d.audio_source) {
-      const name = (d.audio_source.path || "").split(/[\\/]/).pop();
       rsrc.hidden = false;
-      rsrc.textContent = t("mode.sourceLoaded", {
-        name: name || "—",
+      rsrc.textContent = t("src.timelineLoaded", {
         offset: Number(d.audio_source.offset_seconds || 0).toFixed(2),
       });
     } else {
@@ -1049,10 +1303,14 @@ function renderScripts(d) {
 
   const status = $("#pair-status");
   status.className = "pair-status";
-  if (!p && !s) {
+  if (!p) {
     status.textContent = t("script.pairBoth");
-  } else if (!p || !s) {
-    status.textContent = t("script.pairOther");
+  } else if (d.paths.secondary && !s) {
+    status.classList.add("bad");
+    status.textContent = t("script.pairMissingSecondary");
+  } else if (!s) {
+    status.classList.add("ok");
+    status.textContent = t("script.pairSingle", { a: p.lines });
   } else if (p.lines === s.lines) {
     status.classList.add("ok");
     status.textContent = t("script.pairOk", { a: p.lines, b: s.lines });
@@ -1197,13 +1455,20 @@ function warningText(w, s) {
 function updateStale() {
   const d = ui.data;
   const banner = $("#stale-banner");
-  if (!d || !d.result) { banner.hidden = true; return; }
+  if (!d || !d.result) {
+    banner.hidden = true;
+    ui.stale = false;
+    renderDelivery();
+    return;
+  }
   const used = d.result.options || {};
   const now = d.options || {};
   const keys = ["offset", "min_dur", "gap", "hold", "linger",
                 "max_primary", "max_secondary"];
   const dirty = keys.some((k) => Number(used[k]) !== Number(now[k]));
   banner.hidden = !dirty;
+  ui.stale = dirty;
+  renderDelivery();
 }
 
 /* ------------------------------------------------------------------- cues */
@@ -1609,6 +1874,13 @@ async function applyReflow() {
     });
     render(d.state);
     renderReflow(d.reflow);
+    ui.auto.alignFor = "";
+    if (ui.auto.errorKind === "align") {
+      ui.auto.error = "";
+      ui.auto.errorKind = "";
+    }
+    renderWork();
+    scheduleAutoChain();
     toast(t("reflow.applied"));
   } catch (err) {
     toast(err.message, "error");
@@ -1686,25 +1958,45 @@ function pollJob() {
     try {
       const d = await api("/api/job");
       renderJob(d);
-      if (d.state) {
+      if (d.state && ui.data) {
         ui.data.paths = d.state.paths;
         ui.data.files = d.state.files;
         ui.data.job = d.state.job;
+        ui.data.result = d.state.result;
+        ui.data.last_send = d.state.last_send;
         renderSource(ui.data);
         renderScripts(ui.data);
         updateTranscribeButton();
+        renderWork();
       }
       if (!d.running) {
         clearInterval(ui.jobTimer);
         ui.jobTimer = null;
         const state = await api("/api/state");
         render(state);
-        if (d.exit_code === 0) toast(t("job.finished"));
-        else toast(t("job.failed"), "error");
+        const timings = state.files && state.files.timings;
+        if (d.exit_code === 0 && timings) {
+          ui.auto.error = "";
+          ui.auto.errorKind = "";
+          toast(t("job.finished"));
+          if (ui.step === 1) setStep(2);
+          scheduleAutoChain();
+        } else {
+          ui.auto.error = t("err.transcribeFailed");
+          ui.auto.errorKind = "transcribe";
+          if (state.files && state.files.audio) {
+            ui.auto.transcribeFor = transcriptSig(state);
+          }
+          renderWork();
+          toast(t("job.failed"), "error");
+        }
       }
     } catch (err) {
       clearInterval(ui.jobTimer);
       ui.jobTimer = null;
+      ui.auto.error = t("err.transcribeFailed");
+      ui.auto.errorKind = "transcribe";
+      renderWork();
       toast(err.message, "error");
     }
   };
@@ -1712,45 +2004,126 @@ function pollJob() {
   tick();
 }
 
-async function transcribe() {
+async function startTranscription({ auto = false } = {}) {
+  const d = ui.data;
+  if (!d || !d.files || !d.files.audio) {
+    if (!auto) toast(t("src.noFile"), "error");
+    return { ok: false, error: "no audio" };
+  }
   const btn = $("#transcribe-btn");
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   try {
+    const settings = autoSettings();
     const body = {
-      engine: $("#engine").value,
-      model: $("#model").value,
-      lang: $("#lang").value.trim(),
-      forced_alignment: $("#forced").checked,
+      engine: settings.engine,
+      model: settings.model,
+      lang: settings.lang,
+      forced_alignment: settings.forced,
     };
-    const d = await api("/api/transcribe", { method: "POST", body });
-    render(d.state);
-    renderJob(d.job);
+    const res = await api("/api/transcribe", { method: "POST", body });
+    render(res.state);
+    renderJob(res.job);
     pollJob();
+    return { ok: true };
   } catch (err) {
-    toast(err.message, "error");
+    if (!auto) toast(err.message, "error");
+    return { ok: false, error: err.message };
   } finally {
     updateTranscribeButton();
   }
 }
 
+async function transcribe() {
+  const d = ui.data;
+  if (!d || !d.files || !d.files.audio) {
+    toast(t("src.noFile"), "error");
+    return;
+  }
+  ui.auto.error = "";
+  ui.auto.errorKind = "";
+  ui.auto.transcribeFor = transcriptSig(d);
+  await startTranscription({ auto: false });
+}
+
 /* ---------------------------------------------------------------- alignment */
 
-async function runAlign() {
+async function alignNow({ auto = false } = {}) {
+  if (ui.aligning) return { ok: false, error: "busy" };
   const btn = $("#align-btn");
-  btn.disabled = true;
-  btn.textContent = t("align.running");
+  const label = btn ? btn.textContent : "";
+  ui.aligning = true;
+  if (!auto && btn) {
+    btn.disabled = true;
+    btn.textContent = t("align.running");
+  }
+  renderWork();
   try {
     const d = await api("/api/align", { method: "POST" });
     render(d.state);
-    if (d.result) {
-      setStep(3);
-      toast(t("align.done", { n: d.result.summary.cues }));
-    }
+    const cues = d.result && d.result.summary ? d.result.summary.cues : 0;
+    if (!auto) toast(t("align.done", { n: cues }));
+    return { ok: true };
   } catch (err) {
-    toast(err.message, "error");
+    if (!auto) toast(err.message || t("err.alignFailed"), "error");
+    return { ok: false, error: err.message };
   } finally {
-    btn.disabled = false;
-    btn.textContent = t("s3.runAlign");
+    ui.aligning = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || t("s3.runAlign");
+    }
+    renderWork();
+  }
+}
+
+async function runAlign() {
+  const d = ui.data;
+  if (!d) return;
+  const sig = alignSig(d);
+  ui.auto.alignFor = sig;
+  ui.auto.error = "";
+  ui.auto.errorKind = "";
+  renderWork();
+  const res = await alignNow({ auto: false });
+  if (res.ok) {
+    if (ui.step !== 3) setStep(3);
+  } else if (res.error && res.error !== "busy") {
+    ui.auto.error = t("err.alignFailed");
+    ui.auto.errorKind = "align";
+  }
+  renderWork();
+}
+
+function retryWork() {
+  const a = ui.auto;
+  const kind = a.errorKind;
+  a.error = "";
+  a.errorKind = "";
+  if (kind === "render") {
+    renderWork();
+    importAudio();
+    return;
+  }
+  if (kind === "transcribe") {
+    a.transcribeFor = "";
+  } else if (kind === "align") {
+    a.alignFor = "";
+  }
+  renderWork();
+  scheduleAutoChain();
+}
+
+function openAdvancedForStep() {
+  let target = "#advanced-source";
+  if (ui.step === 2) target = "#advanced-scripts";
+  else if (ui.step === 3) target = "#advanced-captions";
+  const panel = $(target);
+  if (panel) panel.open = true;
+  const focus = ui.step === 1 ? "#transcribe-settings"
+    : ui.step === 3 ? "#align-btn" : null;
+  const node = focus ? $(focus) : null;
+  if (node && node.scrollIntoView) {
+    node.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 }
 
@@ -1770,18 +2143,42 @@ async function saveOptions(patch, silent) {
 
 /* ------------------------------------------------------------------- paths */
 
+function afterPathChange(key) {
+  const a = ui.auto;
+  if (key === "audio" || key === "timings") {
+    a.transcribeFor = "";
+    a.alignFor = "";
+    a.error = "";
+    a.errorKind = "";
+  } else {
+    a.alignFor = "";
+    if (a.errorKind === "align") {
+      a.error = "";
+      a.errorKind = "";
+    }
+  }
+}
+
 async function setPath(key, value) {
+  if (workBusy()) {
+    toast(t("err.busy"), "error");
+    return;
+  }
   try {
     const d = await api("/api/state", { method: "POST", body: { paths: { [key]: value } } });
+    afterPathChange(key);
     render(d);
     toast(t("path.selected", {
       name: basenameNoExt(value),
       key: t("path.key." + key),
     }));
+    scheduleAutoChain();
   } catch (err) {
     toast(err.message, "error");
-    const d = await api("/api/state");
-    render(d);
+    try {
+      const d = await api("/api/state");
+      render(d);
+    } catch (inner) { /* state fetch failed too */ }
   }
 }
 
@@ -1833,12 +2230,23 @@ function renderExport(d) {
   const meta = $("#export-meta");
   if (ui.exported.length) {
     meta.textContent = t("export.written", { n: ui.exported.length, dir: d.outdir });
-  } else if (d.result) {
+  } else if (d.result && !ui.stale) {
     meta.textContent = t("export.ready");
+  } else if (d.result && ui.stale) {
+    meta.textContent = t("s3.stale");
   } else {
     meta.textContent = t("export.first");
   }
-  $("#export-btn").disabled = !d.result;
+  const ready = Boolean(d.result) && !ui.stale;
+  const btn = $("#export-btn");
+  if (btn) {
+    btn.disabled = !ready;
+    btn.className = ready && !timelineReady() ? "btn primary" : "btn";
+  }
+  const adv = $("#export-advanced-btn");
+  if (adv) adv.disabled = !ready;
+  const open = $("#export-open-folder");
+  if (open) open.hidden = !ui.exported.length;
 }
 
 function expectedFiles(d) {
@@ -1872,27 +2280,40 @@ async function setExportChoice(patch) {
   }
 }
 
-async function exportFiles() {
-  const btn = $("#export-btn");
-  const mediaBox = $("#export-media-name");
-  btn.disabled = true;
+async function exportFiles(payload, btn) {
+  if (!ui.data || !ui.data.result) return;
+  const primary = $("#export-btn");
+  const adv = $("#export-advanced-btn");
+  if (primary) primary.disabled = true;
+  if (adv) adv.disabled = true;
   try {
-    const d = await api("/api/export", {
-      method: "POST",
-      body: {
-        outdir: $("#outdir-path").value.trim(),
-        mode: $("#export-mode").value,
-        media_name: mediaBox ? mediaBox.checked : false,
-      },
-    });
-    ui.exported = d.files;
+    const d = await api("/api/export", { method: "POST", body: payload });
+    ui.exported = d.files || [];
     render(d.state);
-    toast(t("export.done", { n: d.files.length }));
+    toast(t("export.done", { n: ui.exported.length }));
   } catch (err) {
     toast(err.message, "error");
   } finally {
-    btn.disabled = false;
+    renderExport(ui.data);
   }
+}
+
+function exportPrimary() {
+  if (!ui.data || !ui.data.result || ui.stale) return;
+  exportFiles({ mode: "all" }, $("#export-btn"));
+}
+
+function exportAdvanced() {
+  const mediaBox = $("#export-media-name");
+  exportFiles({
+    outdir: $("#outdir-path").value.trim(),
+    mode: $("#export-mode").value,
+    media_name: mediaBox ? mediaBox.checked : false,
+  }, $("#export-advanced-btn"));
+}
+
+function revealOutFolder() {
+  if (ui.data && ui.data.outdir) reveal(ui.data.outdir);
 }
 
 async function reveal(path) {
@@ -2007,8 +2428,17 @@ async function applyTranscript() {
     const meta = $("#transcript-meta");
     if (meta) meta.textContent = (saved.path || "").split(/[\\/]/).pop();
     toast(t("s1.transcriptSaved"));
-    const aligned = await api("/api/align", { method: "POST" });
-    render(aligned.state || ui.data);
+    ui.auto.error = "";
+    ui.auto.errorKind = "";
+    const res = await alignNow({ auto: true });
+    if (ui.data) {
+      ui.auto.alignFor = alignSig(ui.data);
+      if (!res.ok && res.error !== "busy") {
+        ui.auto.error = t("err.alignFailed");
+        ui.auto.errorKind = "align";
+        renderWork();
+      }
+    }
     await loadTranscript(true);
   } catch (err) {
     toast(err.message, "error");
@@ -2020,12 +2450,6 @@ async function applyTranscript() {
 }
 
 /* ------------------------------------------------------------------ Resolve */
-
-function modeLabel(mode) {
-  if (mode === "primary") return t("s4.modePrimary");
-  if (mode === "secondary") return t("s4.modeSecondary");
-  return t("s4.modeBilingual");
-}
 
 function refreshResolve(force) {
   const now = Date.now();
@@ -2039,7 +2463,12 @@ function refreshResolve(force) {
       ui.resolveMeta = null;
       renderResolveMeta(null);
     }
-  }).catch(() => {});
+  }).catch(() => {
+    ui.resolveStatus = { available: false, checked: true, error: "unreachable" };
+    ui.resolveMeta = null;
+    renderResolveStatus(ui.resolveStatus);
+    renderResolveMeta(null);
+  });
 }
 
 async function loadTimeline() {
@@ -2052,13 +2481,20 @@ async function loadTimeline() {
   } catch (err) {
     ui.resolveMeta = null;
     renderResolveMeta(null);
-    renderResolveStatus({ available: false, checked: true, error: err.message });
+    const noTimeline = /timeline/i.test(err.message || "");
+    renderResolveStatus({
+      ...(ui.resolveStatus || {}),
+      available: noTimeline,
+      checked: true,
+      error: noTimeline ? "" : err.message,
+    });
   }
 }
 
 function renderResolveStatus(st) {
   const pill = $("#resolve-state");
   if (!pill || !st) return;
+  ui.resolveStatus = st;
   pill.title = st.error || "";
   if (st.available) {
     const name = [st.product, st.version].filter(Boolean).join(" ");
@@ -2068,24 +2504,30 @@ function renderResolveStatus(st) {
     pill.textContent = t("resolve.checking");
     pill.className = "pill";
   } else {
-    pill.textContent = t("resolve.offline");
+    pill.textContent = t("resolve.offlineShort");
     pill.className = "pill warn";
   }
+  renderSourceChoice();
+  renderDelivery();
 }
 
 function renderResolveMeta(info) {
   const meta = $("#resolve-timeline-meta");
   const select = $("#resolve-audio-track");
   const btn = $("#resolve-import-btn");
+  const audioBlock = $("#timeline-audio-block");
   if (!meta || !select) return;
 
   if (!info) {
     meta.textContent = t("resolve.offline");
-    meta.className = "meta bad";
+    meta.className = "meta";
     select.replaceChildren();
     select.dataset.sig = "";
     if (btn) btn.disabled = true;
+    if (audioBlock) audioBlock.hidden = true;
     renderSendTrack(null);
+    renderSourceChoice();
+    renderDelivery();
     return;
   }
 
@@ -2095,9 +2537,12 @@ function renderResolveMeta(info) {
     fps: info.fps,
     tc: info.start_tc,
   });
-  if (btn) btn.disabled = false;
 
   const names = info.audio_track_names || [];
+  if (audioBlock) audioBlock.hidden = false;
+  const rendering = Boolean(ui.data && ui.data.render && ui.data.render.running);
+  if (btn) btn.disabled = !names.length || rendering;
+
   const sig = names.join("\u0001");
   const keep = select.dataset.sig === sig;
   const previous = new Set(Array.from(select.selectedOptions).map((o) => o.value));
@@ -2115,6 +2560,8 @@ function renderResolveMeta(info) {
     select.options[0].selected = true;
   }
   renderSendTrack(info);
+  renderSourceChoice();
+  renderDelivery();
 }
 
 function renderSendTrack(info) {
@@ -2141,12 +2588,10 @@ function renderRender(job) {
   log.hidden = !active;
   if (!active) return;
   const state = $("#render-state");
-  const cancel = $("#render-cancel");
   const key = "render.phase." + (job.phase || "setup");
   state.textContent = t(key) + (job.running ? ` · ${job.progress}%` : "");
   state.className = "pill" + (job.phase === "done" ? " ok"
     : job.phase === "failed" ? " bad" : "");
-  if (cancel) cancel.hidden = !job.running;
   const pre = $("#render-log-lines");
   if (job.running) {
     pre.textContent = `${t("render.running")} ${job.progress}%`;
@@ -2168,17 +2613,23 @@ async function importAudio() {
   const btn = $("#resolve-import-btn");
   const tracks = Array.from($("#resolve-audio-track").selectedOptions)
     .map((o) => Number(o.value));
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   try {
     const d = await api("/api/resolve/import-audio", {
       method: "POST",
       body: { audio_tracks: tracks, use_in_out: $("#resolve-use-inout").checked },
     });
+    ui.auto.error = "";
+    ui.auto.errorKind = "";
+    render(d.state);
     renderRender(d.render);
     pollRender();
   } catch (err) {
+    ui.auto.error = t("err.renderFailed", { err: err.message });
+    ui.auto.errorKind = "render";
+    if (btn) btn.disabled = !ui.resolveMeta;
+    renderWork();
     toast(err.message, "error");
-    btn.disabled = false;
   }
 }
 
@@ -2188,29 +2639,47 @@ function pollRender() {
     try {
       const d = await api("/api/render");
       renderRender(d.render);
-      if (d.state) {
+      if (d.state && ui.data) {
         ui.data = d.state;
         renderSource(ui.data);
         renderScripts(ui.data);
+        renderResolveMeta(ui.resolveMeta);
         updateTranscribeButton();
+      } else if (ui.data) {
+        ui.data.render = d.render;
       }
+      renderWork();
       if (!d.render.running) {
         clearInterval(ui.renderTimer);
         ui.renderTimer = null;
         const state = await api("/api/state");
         render(state);
         const phase = d.render.phase;
-        if (phase === "done") toast(t("s1.importDone"));
-        else if (phase === "cancelled") toast(t("render.cancelled"));
-        else if (phase === "failed") toast(d.render.error || t("render.failed"), "error");
-        const btn = $("#resolve-import-btn");
-        if (btn) btn.disabled = !ui.resolveMeta;
+        if (phase === "done") {
+          ui.auto.error = "";
+          ui.auto.errorKind = "";
+          toast(t("s1.importDone"));
+          if (ui.step === 1) setStep(2);
+          scheduleAutoChain();
+        } else if (phase === "cancelled") {
+          ui.auto.error = "";
+          ui.auto.errorKind = "";
+          toast(t("render.cancelled"));
+        } else if (phase === "failed") {
+          ui.auto.error = t("err.renderFailed", { err: d.render.error || t("render.failed") });
+          ui.auto.errorKind = "render";
+        }
+        renderWork();
       }
     } catch (err) {
       clearInterval(ui.renderTimer);
       ui.renderTimer = null;
-      const btn = $("#resolve-import-btn");
-      if (btn) btn.disabled = !ui.resolveMeta;
+      if (ui.data) {
+        ui.data.render = { ...(ui.data.render || {}), running: false, phase: "failed", error: err.message };
+      }
+      ui.auto.error = t("err.renderFailed", { err: err.message });
+      ui.auto.errorKind = "render";
+      renderWork();
       toast(err.message, "error");
     }
   };
@@ -2222,6 +2691,7 @@ async function cancelRender() {
   try {
     const d = await api("/api/render/cancel", { method: "POST" });
     renderRender(d.render);
+    renderWork();
   } catch (err) {
     toast(err.message, "error");
   }
@@ -2231,46 +2701,53 @@ function renderSend(d) {
   const title = $("#send-title");
   const btn = $("#send-btn");
   const meta = $("#send-meta");
+  const box = $("#resolve-delivery");
   if (!title || !btn || !meta || !d) return;
   renderSendTrack(ui.resolveMeta);
+  if (box) box.hidden = !timelineReady();
+  const ready = Boolean(d.result) && !ui.stale;
   if (!d.result) {
     btn.disabled = true;
+    btn.className = "btn";
+    if (!ui.sending) btn.textContent = t("deliver.send");
     title.textContent = t("s4.sendIdle");
     title.className = "pill";
     meta.textContent = t("s4.sendNeedAlign");
     return;
   }
-  btn.disabled = ui.sending;
-  const last = d.last_send;
-  if (last && last.sent) {
-    title.textContent = t("s4.sent", { n: last.sent.placed });
+  const sentNow = Boolean(ui.resultSig) && ui.sentSig === ui.resultSig;
+  btn.disabled = !ready || ui.sending || sentNow || !timelineReady();
+  btn.className = ready && !sentNow ? "btn primary" : "btn";
+  if (!ui.sending) btn.textContent = t("deliver.send");
+  if (sentNow) {
+    const last = d.last_send;
+    title.textContent = t("deliver.sentDone");
     title.className = "pill ok";
-    meta.textContent = t("s4.sentMeta", {
-      track: last.sent.track,
-      mode: modeLabel(last.mode),
-    });
+    meta.textContent = last && last.sent
+      ? t("s4.sent", { n: last.sent.placed })
+      : t("deliver.sendHint");
+  } else if (ui.sentSig && ui.sentSig !== ui.resultSig) {
+    title.textContent = t("s4.sendReady");
+    title.className = "pill";
+    meta.textContent = t("deliver.sentAgain");
   } else {
     title.textContent = t("s4.sendReady");
     title.className = "pill";
-    meta.textContent = t("result.cues", { n: d.result.summary.cues });
+    meta.textContent = t("deliver.sendHint");
   }
 }
 
-async function sendToResolve() {
-  const btn = $("#send-btn");
+async function sendToResolve(payload, btn) {
+  if (ui.sending) return;
   ui.sending = true;
-  btn.disabled = true;
-  btn.textContent = t("s4.sending");
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = t("s4.sending");
+  }
   try {
-    const trackValue = $("#send-track").value;
-    const d = await api("/api/resolve/send", {
-      method: "POST",
-      body: {
-        mode: $("#send-mode").value,
-        track: trackValue === "new" ? "new" : Number(trackValue),
-        conflict: $("#send-conflict").value,
-      },
-    });
+    const d = await api("/api/resolve/send", { method: "POST", body: payload });
+    ui.sentSig = ui.resultSig;
     render(d.state);
     const sent = d.sent || {};
     if (sent.skipped) toast(t("s4.skipped", { n: sent.skipped }), "error");
@@ -2279,9 +2756,27 @@ async function sendToResolve() {
     toast(err.message || t("s4.sendFailed"), "error");
   } finally {
     ui.sending = false;
-    btn.textContent = t("s4.send");
-    btn.disabled = !(ui.data && ui.data.result);
+    if (btn) btn.textContent = label;
+    renderSend(ui.data);
+    renderWork();
   }
+}
+
+function sendPrimary() {
+  if (!ui.data || !ui.data.result || ui.stale) return;
+  sendToResolve(
+    { mode: "bilingual", track: "new", conflict: "new_track" },
+    $("#send-btn"),
+  );
+}
+
+function sendAdvanced() {
+  const trackValue = $("#send-track").value;
+  sendToResolve({
+    mode: $("#send-mode").value,
+    track: trackValue === "new" ? "new" : Number(trackValue),
+    conflict: $("#send-conflict").value,
+  }, $("#send-advanced-btn"));
 }
 
 /* ----------------------------------------------------------------- browser */
@@ -2422,15 +2917,26 @@ function bindEvents() {
   $("#apply-btn").addEventListener("click", applyReflow);
   $("#transcribe-btn").addEventListener("click", transcribe);
   $("#align-btn").addEventListener("click", runAlign);
-  $("#export-btn").addEventListener("click", exportFiles);
+  const staleRealign = $("#stale-realign");
+  if (staleRealign) staleRealign.addEventListener("click", runAlign);
+  $("#export-btn").addEventListener("click", exportPrimary);
+  const exportAdv = $("#export-advanced-btn");
+  if (exportAdv) exportAdv.addEventListener("click", exportAdvanced);
+  const exportOpen = $("#export-open-folder");
+  if (exportOpen) exportOpen.addEventListener("click", revealOutFolder);
   const engineSel = $("#engine");
   if (engineSel) {
     engineSel.addEventListener("change", () => {
       localStorage.setItem(ENGINE_KEY, engineSel.value);
       applyEngineChoice(ui.data);
       updateTranscribeButton();
+      scheduleAutoChain();
     });
   }
+  ["#model", "#lang", "#forced"].forEach((sel) => {
+    const input = $(sel);
+    if (input) input.addEventListener("change", scheduleAutoChain);
+  });
   const exportMode = $("#export-mode");
   if (exportMode) {
     exportMode.addEventListener("change", () => {
@@ -2450,7 +2956,17 @@ function bindEvents() {
   $("#resolve-import-btn").addEventListener("click", importAudio);
   $("#resolve-refresh").addEventListener("click", () => refreshResolve(true));
   $("#render-cancel").addEventListener("click", cancelRender);
-  $("#send-btn").addEventListener("click", sendToResolve);
+  $("#send-btn").addEventListener("click", sendPrimary);
+  const sendAdv = $("#send-advanced-btn");
+  if (sendAdv) sendAdv.addEventListener("click", sendAdvanced);
+  const retry = $("#work-retry");
+  if (retry) retry.addEventListener("click", retryWork);
+  const workAction = $("#work-action");
+  if (workAction) workAction.addEventListener("click", openAdvancedForStep);
+  window.addEventListener("focus", () => refreshResolve(true));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshResolve(true);
+  });
 
   $("#cue-search").addEventListener("input", applyCueFilter);
   $("#cue-filter").addEventListener("change", applyCueFilter);
@@ -2474,9 +2990,6 @@ function bindEvents() {
   $("#settings-close").addEventListener("click", () => $("#settings-dialog").close());
   $$("#lang-choice button").forEach((btn) => {
     btn.addEventListener("click", () => setLang(btn.dataset.lang));
-  });
-  $$("#mode-choice button").forEach((btn) => {
-    btn.addEventListener("click", () => setMode(btn.dataset.mode));
   });
 
   const transcriptEditor = $("#transcript-editor");
@@ -2540,21 +3053,34 @@ async function init() {
     }
   }
   ui.lang = preferredLang();
-  ui.mode = preferredMode();
   applyI18n();
   updateLangChoice();
-  applyMode();
   bindEvents();
   setStep(1);
   try {
     const d = await api("/api/state");
     render(d);
-    if (d.result) setStep(3);
-    if (d.job && d.job.running) pollJob();
-    if (d.render && d.render.running) pollRender();
-    if (ui.mode === "resolve") refreshResolve(true);
+    if (d.result) {
+      ui.sentSig = d.last_send && d.last_send.sent ? ui.resultSig : "";
+      setStep(3);
+    }
+    const jobRunning = Boolean(d.job && d.job.running);
+    const renderRunning = Boolean(d.render && d.render.running);
+    if (jobRunning) {
+      pollJob();
+    } else if (d.job && d.job.exit_code !== null && d.job.exit_code !== 0
+               && !d.files.timings && d.files.audio) {
+      ui.auto.transcribeFor = transcriptSig(d);
+      ui.auto.error = t("err.transcribeFailed");
+      ui.auto.errorKind = "transcribe";
+      renderWork();
+    }
+    if (renderRunning) pollRender();
+    if (!d.result && !jobRunning) scheduleAutoChain();
+    refreshResolve(true);
   } catch (err) {
     toast(t("app.unreachable", { err: err.message }), "error");
+    refreshResolve(true);
   }
 }
 
