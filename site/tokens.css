@@ -1,0 +1,203 @@
+/* Script2Subs site design tokens.
+   Every color, space, radius, type size, shadow and z-index used by
+   style.css comes from here. Light and dark share the same semantic names. */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Color: light theme ------------------------------------------- */
+  --color-bg: #fff0df;
+  --color-text: #292524;
+  --color-text-muted: rgb(41 37 36 / 0.78);
+  --color-text-faint: rgb(41 37 36 / 0.7);
+  --color-text-ghost: rgb(41 37 36 / 0.66);
+
+  --color-surface: #fffaf4;
+  --color-surface-muted: rgb(41 37 36 / 0.05);
+  --color-surface-muted-hover: rgb(41 37 36 / 0.09);
+  --color-border: rgb(41 37 36 / 0.08);
+  --color-border-strong: rgb(41 37 36 / 0.14);
+  --color-header-bg: rgb(255 240 223 / 0.84);
+  --color-header-shadow: 0 25px 50px -12px rgb(155 70 10 / 0.15);
+  --color-header-ring: rgb(251 146 60 / 0.06);
+
+  --color-accent: #fda4af;
+  --color-accent-soft: rgb(253 164 175 / 0.9);
+  --color-accent-ink: #9f1239;
+  --color-accent-faint: rgb(253 164 175 / 0.32);
+
+  --color-ink: #292524;
+  --color-ink-hover: #1c1917;
+  --color-on-ink: #fff0df;
+  --color-on-ink-muted: rgb(255 240 223 / 0.7);
+  --color-badge-bg: #292524;
+  --color-badge-text: #fff0df;
+
+  --color-code-bg: #292524;
+  --color-code-text: #fff0df;
+  --color-code-muted: rgb(255 240 223 / 0.56);
+
+  --color-focus: #fda4af;
+  --color-wordmark-from: rgb(41 37 36 / 0.1);
+  --color-wordmark-to: rgb(41 37 36 / 0);
+
+  /* ---- Color: hero scene (constant across themes) ------------------- */
+  --color-scene-bg: #171210;
+  --color-scene-glow-a: rgb(234 88 12 / 0.4);
+  --color-scene-glow-b: rgb(253 164 175 / 0.26);
+  --color-scene-vignette: rgb(12 10 9 / 0.7);
+  --color-scene-text: #fff0df;
+  --color-scene-text-muted: rgb(255 240 223 / 0.74);
+  --color-scene-text-faint: rgb(255 240 223 / 0.56);
+  --color-scene-line: rgb(255 240 223 / 0.12);
+  --color-scene-cue: rgb(255 240 223 / 0.16);
+  --color-scene-cue-active: #fda4af;
+  --color-scene-island: #0b0908;
+  --color-scene-chip-bg: rgb(255 240 223 / 0.07);
+  --color-scene-chip-text: rgb(255 228 201 / 0.9);
+  --color-scene-shine-a: #ffe4c9;
+  --color-scene-shine-b: rgb(253 164 175 / 0.6);
+  --color-scene-wave: rgb(255 240 223 / 0.06);
+
+  /* ---- Typography ---------------------------------------------------- */
+  --font-sans: system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.75rem;
+  --text-7xl: 4.5rem;
+  --text-8xl: 6rem;
+  --text-wordmark: 11.5rem;
+
+  --leading-none: 1;
+  --leading-tight: 1.08;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+
+  --tracking-tight: -0.025em;
+  --tracking-snug: -0.014em;
+  --tracking-wide: 0.025em;
+
+  /* ---- Spacing scale (4px base) -------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-9: 2.25rem;
+  --space-10: 2.5rem;
+  --space-11: 2.75rem;
+  --space-12: 3rem;
+  --space-13: 3.25rem;
+  --space-14: 3.5rem;
+  --space-15: 3.75rem;
+  --space-16: 4rem;
+  --space-18: 4.5rem;
+  --space-20: 5rem;
+  --space-21: 5.25rem;
+  --space-22: 5.5rem;
+  --space-24: 6rem;
+  --space-25: 6.25rem;
+  --space-28: 7rem;
+  --space-32: 8rem;
+  --space-36: 9rem;
+  --space-48: 12rem;
+
+  /* ---- Radii --------------------------------------------------------- */
+  --radius-xs: 2px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-3xl: 40px;
+  --radius-squircle: 30%;
+  --radius-pill: 999px;
+
+  /* ---- Shadows ------------------------------------------------------- */
+  --shadow-btn: 0 4px 6px -2px rgb(68 32 6 / 0.12), 0 20px 25px -5px rgb(68 32 6 / 0.25);
+  --shadow-btn-hover: 0 8px 10px -4px rgb(68 32 6 / 0.14), 0 25px 50px -12px rgb(68 32 6 / 0.32);
+  --shadow-chip: 0 1px 2px rgb(68 32 6 / 0.08), 0 8px 16px -8px rgb(68 32 6 / 0.2);
+  --shadow-chip-hover: 0 2px 4px rgb(68 32 6 / 0.1), 0 12px 24px -10px rgb(68 32 6 / 0.28);
+  --shadow-card: 0 25px 50px -12px rgb(68 32 6 / 0.28);
+  --shadow-inset-top: inset 0 1px 0 rgb(255 240 223 / 0.08);
+
+  /* ---- Motion -------------------------------------------------------- */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+
+  /* ---- Layers -------------------------------------------------------- */
+  --z-below: -1;
+  --z-base: 0;
+  --z-raised: 10;
+  --z-header: 40;
+
+  /* ---- Layout -------------------------------------------------------- */
+  --content-max: 80rem;
+  --content-narrow: 64rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-bg: #1c1917;
+    --color-text: #fff0df;
+    --color-text-muted: rgb(255 240 223 / 0.76);
+    --color-text-faint: rgb(255 240 223 / 0.64);
+    --color-text-ghost: rgb(255 240 223 / 0.56);
+
+    --color-surface: #292524;
+    --color-surface-muted: rgb(255 240 223 / 0.05);
+    --color-surface-muted-hover: rgb(255 240 223 / 0.09);
+    --color-border: rgb(255 240 223 / 0.1);
+    --color-border-strong: rgb(255 240 223 / 0.16);
+    --color-header-bg: rgb(28 25 23 / 0.84);
+    --color-header-shadow: none;
+    --color-header-ring: rgb(255 240 223 / 0.04);
+
+    --color-accent-ink: #fecdd3;
+    --color-accent-faint: rgb(253 164 175 / 0.28);
+
+    --color-ink: #fff0df;
+    --color-ink-hover: #fffaf4;
+    --color-on-ink: #1c1917;
+    --color-on-ink-muted: rgb(28 25 23 / 0.68);
+    --color-badge-bg: #fff0df;
+    --color-badge-text: #1c1917;
+
+    --color-code-bg: #0c0a09;
+    --color-code-text: #fff0df;
+    --color-code-muted: rgb(255 240 223 / 0.56);
+
+    --color-wordmark-from: rgb(255 240 223 / 0.12);
+    --color-wordmark-to: rgb(255 240 223 / 0);
+
+    --shadow-btn: 0 4px 6px -2px rgb(0 0 0 / 0.3), 0 20px 25px -5px rgb(0 0 0 / 0.4);
+    --shadow-btn-hover: 0 8px 10px -4px rgb(0 0 0 / 0.3), 0 25px 50px -12px rgb(0 0 0 / 0.5);
+    --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 16px -8px rgb(0 0 0 / 0.5);
+    --shadow-chip-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px -10px rgb(0 0 0 / 0.55);
+    --shadow-card: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+
+    --color-scene-bg: #120f0d;
+  }
+}

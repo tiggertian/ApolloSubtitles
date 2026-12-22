@@ -1,27 +1,31 @@
 # Script2Subs website
 
-A static landing page — no build step. It links the Download button straight
-to the newest release DMG (resolved client-side from the GitHub API, with the
-releases page as a fallback).
+A Vite-built landing page (`site/` is the Vite root, `vite.config.js` is at the
+repo root). It links the Download button straight to the newest release DMG
+(resolved client-side from the GitHub API, with the releases page as a
+fallback).
 
-## Deploy to Cloudflare Pages
-
-**Option A — Git integration (recommended, no secrets):**
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git.
-2. Pick `tiggertian/script2subs`.
-3. Framework preset: **None**. Build command: *(leave empty)*.
-   Build output directory: **`site`**.
-4. Save. Every push to `main` redeploys.
-
-**Option B — Direct upload:**
+## Local dev
 ```bash
-npx wrangler pages deploy site --project-name script2subs
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # outputs to site/dist/
+npm run preview    # serve the production build
 ```
 
-## Local preview
-```bash
-python3 -m http.server -d site 8000   # http://127.0.0.1:8000
-```
+## Deploy to GitHub Pages
+
+`vite.config.js` sets `base: "./"`, so the built assets use relative URLs and
+work at the project subpath `https://tiggertian.github.io/script2subs/`.
+
+One-time setup: repo **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. After that, `.github/workflows/pages.yml` builds the site
+and deploys `site/dist/` on every push to `main` that touches the site
+(configurable via the workflow's `paths` filter), or run the workflow
+manually from the Actions tab.
+
+The macOS app is unaffected: its packaging builds into the repo-root `dist/`
+and `.github/workflows/release.yml`, while the site builds into `site/dist/`.
 
 The download button needs the GitHub API; offline it just falls back to the
 releases page.

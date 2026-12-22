@@ -246,7 +246,7 @@ script2subs/
   tools.py        reflow preview/apply with the verbatim guarantee
   errors.py       user-facing error type
   ui/             local HTTP server, desktop launcher, static SPA
-site/             static landing page (deploy to Cloudflare Pages)
+site/             Vite landing page (GitHub Pages: actions/deploy-pages)
 tests/            unit and integration tests (fixtures generated at runtime)
 ```
 
