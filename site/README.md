@@ -13,6 +13,19 @@ npm run build      # outputs to site/dist/
 npm run preview    # serve the production build
 ```
 
+## Editing pages
+
+The English and Chinese homepages (`site/index.html`, `site/zh/index.html`)
+share their header and footer from `site/_partials/`. Include one with:
+
+```html
+<!-- @include header brand-aria="..." nav-aria="..." -->
+```
+
+`vite.config.js` expands these comments during dev and build: the partial's
+`{{token}}` placeholders are filled from the include's attributes, and
+includes can nest.
+
 ## Deploy to GitHub Pages
 
 `vite.config.js` sets `base: "./"`, so the built assets use relative URLs and

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Script2Subs — 逐字字幕，精准对齐你的声音</title>
+  <meta name="description" content="写好文稿，录好旁白，Script2Subs 借助 AutoSubs 把你的原话逐字对齐到音频。支持双语、中文断行，可直接导出达芬奇 Resolve 可用的 SRT。macOS 免费开源。">
+  <meta property="og:title" content="Script2Subs — 逐字字幕，精准对齐你的声音">
+  <meta property="og:description" content="双语逐字字幕，通过 AutoSubs 对齐你的旁白。为 macOS 打造，可直接导入 DaVinci Resolve 的 SRT。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#fff0df" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="en" href="https://tiggertian.github.io/script2subs/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://tiggertian.github.io/script2subs/zh/">
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../style.css">
+  <script>document.documentElement.classList.add("js", "is-loading");</script>
+</head>
+<body>
+  <a class="skip-link" href="#top">跳转到正文</a>
+
+  <!-- @include header
+    brand-aria="Script2Subs 首页"
+    nav-aria="主导航"
+    nav-features="功能"
+    nav-install="安装"
+    nav-faq="常见问题"
+    lang-switch="lang-switch-zh"
+    download-aria="下载 Mac 版"
+    download-label="下载 Mac 版"
+  -->
+
+  <main class="page" id="top">
+    <section class="hero">
+      <h1 class="hero__title reveal">
+        逐字字幕，<br class="hero__br">
+        <span class="hero__now">现在</span>精准对齐你的
+        <mark class="mark">
+          <svg class="mark__icon" viewBox="0 0 24 24" fill-rule="evenodd" aria-hidden="true">
+            <path d="M4.75 2.75h14.5a2 2 0 0 1 2 2v14.5a2 2 0 0 1-2 2H4.75a2 2 0 0 1-2-2V4.75a2 2 0 0 1 2-2Zm2.75 5.5a1.25 1.25 0 0 0 0 2.5h3.5a1.25 1.25 0 0 0 0-2.5h-3.5Zm6.5 0a1.25 1.25 0 0 0 0 2.5h2.5a1.25 1.25 0 0 0 0-2.5h-2.5Zm-6.5 4.5a1.25 1.25 0 0 0 0 2.5h6.5a1.25 1.25 0 0 0 0-2.5h-6.5Zm9.5 0a1.25 1.25 0 1 0 0 2.5h.02a1.25 1.25 0 0 0 0-2.5H17Z"/>
+          </svg>
+          <span>声音</span>
+        </mark>
+      </h1>
+
+      <div class="hero__actions reveal" style="--reveal-delay: 120ms">
+        <a class="btn btn--primary" data-download href="https://github.com/tiggertian/script2subs/releases/latest">
+          <span class="btn__icon btn__icon--lead" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="btn__apple">
+              <path d="M19.37 7.648c-.114.088-2.11 1.213-2.11 3.715 0 2.894 2.54 3.918 2.616 3.944-.011.062-.403 1.402-1.34 2.767-.834 1.201-1.706 2.4-3.032 2.4s-1.667-.77-3.198-.77c-1.492 0-2.022.796-3.235.796-1.214 0-2.06-1.112-3.033-2.477C4.911 16.42 4 13.93 4 11.566c0-3.791 2.465-5.802 4.891-5.802 1.29 0 2.364.847 3.173.847.77 0 1.972-.897 3.438-.897.556 0 2.553.05 3.867 1.934Zm-4.564-3.54c.607-.719 1.036-1.718 1.036-2.716 0-.138-.012-.279-.037-.392-.987.037-2.161.657-2.87 1.478-.555.632-1.074 1.63-1.074 2.643 0 .152.026.304.037.353.063.011.164.025.266.025.885 0 1.998-.593 2.642-1.39Z"/>
+            </svg>
+          </span>
+          <span class="btn__label">下载 Mac 版</span>
+          <span class="btn__arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4.5 12h13.25M12.75 5.25 19.5 12l-6.75 6.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+
+        <a class="btn btn--secondary" href="https://github.com/tiggertian/script2subs" target="_blank" rel="noopener noreferrer">
+          <svg class="btn__glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span class="btn__label">在 GitHub 查看</span>
+          <span class="btn__badge">MIT</span>
+        </a>
+      </div>
+
+      <p class="hero__status reveal" id="download-meta" role="status" aria-live="polite" style="--reveal-delay: 180ms">免费开源 · macOS 应用 + 命令行</p>
+    </section>
+
+    <section class="showcase reveal" style="--reveal-delay: 240ms" aria-label="字幕预览">
+      <div class="stage">
+        <div class="stage__bg" aria-hidden="true"></div>
+        <svg class="stage__wave" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="currentColor">
+            <rect x="34" y="128" width="8" height="44" rx="4"/><rect x="66" y="116" width="8" height="68" rx="4"/><rect x="98" y="104" width="8" height="92" rx="4"/>
+            <rect x="130" y="82" width="8" height="136" rx="4"/><rect x="162" y="110" width="8" height="80" rx="4"/><rect x="194" y="66" width="8" height="168" rx="4"/>
+            <rect x="226" y="44" width="8" height="212" rx="4"/><rect x="258" y="78" width="8" height="144" rx="4"/><rect x="290" y="24" width="8" height="252" rx="4"/>
+            <rect x="322" y="62" width="8" height="176" rx="4"/><rect x="354" y="102" width="8" height="96" rx="4"/><rect x="386" y="40" width="8" height="220" rx="4"/>
+            <rect x="418" y="8" width="8" height="284" rx="4"/><rect x="450" y="70" width="8" height="160" rx="4"/><rect x="482" y="108" width="8" height="84" rx="4"/>
+            <rect x="514" y="54" width="8" height="192" rx="4"/><rect x="546" y="88" width="8" height="124" rx="4"/><rect x="578" y="36" width="8" height="228" rx="4"/>
+            <rect x="610" y="2" width="8" height="296" rx="4"/><rect x="642" y="74" width="8" height="152" rx="4"/><rect x="674" y="114" width="8" height="72" rx="4"/>
+            <rect x="706" y="58" width="8" height="184" rx="4"/><rect x="738" y="94" width="8" height="112" rx="4"/><rect x="770" y="46" width="8" height="208" rx="4"/>
+            <rect x="802" y="84" width="8" height="132" rx="4"/><rect x="834" y="28" width="8" height="244" rx="4"/><rect x="866" y="68" width="8" height="164" rx="4"/>
+            <rect x="898" y="106" width="8" height="88" rx="4"/><rect x="930" y="56" width="8" height="188" rx="4"/><rect x="962" y="90" width="8" height="120" rx="4"/>
+            <rect x="994" y="42" width="8" height="216" rx="4"/><rect x="1026" y="104" width="8" height="92" rx="4"/><rect x="1058" y="74" width="8" height="152" rx="4"/>
+            <rect x="1090" y="112" width="8" height="76" rx="4"/><rect x="1122" y="90" width="8" height="120" rx="4"/><rect x="1154" y="124" width="8" height="52" rx="4"/>
+          </g>
+        </svg>
+
+        <div class="stage__top" aria-hidden="true">
+          <div class="island">
+            <svg class="island__icon" viewBox="0 0 16 16">
+              <path d="M1 6.2v3.6M4 3.6v8.8M7 1.6v12.8M10 4.4v7.2M13 6.6v2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span class="island__title">字幕 01 · 00:02.40</span>
+            <span class="island__eq"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+
+        <div class="stage__center">
+          <p class="stage__timecode" aria-hidden="true">00:02.40 — 00:05.80</p>
+          <p class="stage__en" lang="en">We shipped it on a Friday, and nobody slept.</p>
+          <p class="stage__zh" lang="zh-Hans">我们周五上线，没有一个人合眼。</p>
+          <div class="stage__chips" aria-hidden="true">
+            <span class="chip">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>12.6 CPS · 舒适</span>
+            </span>
+            <span class="chip">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="9" height="4" rx="2" fill="currentColor"/><rect x="5" y="9.5" width="9" height="4" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              EN + 中文 对照
+            </span>
+          </div>
+        </div>
+
+        <div class="stage__bottom" aria-hidden="true">
+          <div class="timeline">
+            <div class="timeline__track">
+              <span class="timeline__cue" style="flex-grow: 6"></span>
+              <span class="timeline__cue" style="flex-grow: 4"></span>
+              <span class="timeline__cue is-active" style="flex-grow: 9"></span>
+              <span class="timeline__cue" style="flex-grow: 5"></span>
+              <span class="timeline__cue" style="flex-grow: 3"></span>
+              <span class="timeline__cue" style="flex-grow: 8"></span>
+              <span class="timeline__cue" style="flex-grow: 4"></span>
+              <span class="timeline__cue" style="flex-grow: 5"></span>
+              <span class="timeline__cue" style="flex-grow: 7"></span>
+              <span class="timeline__cue" style="flex-grow: 3"></span>
+              <span class="timeline__cue" style="flex-grow: 9"></span>
+              <span class="timeline__cue" style="flex-grow: 6"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features" aria-labelledby="features-title">
+      <h2 class="sr-only" id="features-title">功能</h2>
+      <div class="features__grid">
+        <article class="feature reveal" style="--reveal-delay: 0ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <path class="fi-shackle" d="M9.4 12.4V9.2a4.6 4.6 0 0 1 9.2 0v3.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <rect x="5.6" y="12" width="16.8" height="12.6" rx="4.2" fill="currentColor"/>
+            <circle cx="14" cy="17.3" r="1.7" class="icon-cut"/>
+            <rect x="13.1" y="17.6" width="1.8" height="3.4" rx="0.9" class="icon-cut"/>
+          </svg>
+          <h3 class="feature__title">逐字保留，<br>从不改写</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 60ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <rect class="fi-top" x="3.2" y="4.6" width="17.4" height="9" rx="3.4" fill="currentColor"/>
+            <rect x="6.4" y="7.6" width="7" height="1.6" rx="0.8" class="icon-cut"/>
+            <rect x="6.4" y="10.2" width="4.2" height="1.6" rx="0.8" class="icon-cut"/>
+            <circle cx="23.4" cy="7.6" r="2" fill="currentColor"/>
+            <rect class="fi-bottom" x="7.4" y="15" width="17.4" height="9" rx="3.4" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="10.6" y="18" width="6.4" height="1.6" rx="0.8" fill="currentColor"/>
+            <rect x="18.4" y="18" width="3" height="1.6" rx="0.8" fill="currentColor"/>
+          </svg>
+          <h3 class="feature__title">双语字幕，<br>天生如此</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 120ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <path class="fi-wrap" d="M5 7.4h17.4M5 12.8h13.6a4.4 4.4 0 0 1 0 8.8h-7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path class="fi-arrow" d="M13.6 18.6 10.8 21.6l2.8 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="23.6" cy="7.4" r="2" fill="currentColor"/>
+          </svg>
+          <h3 class="feature__title">中文智能<br>断行重排</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 180ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="3.6" y="5" width="13.6" height="2.6" rx="1.3" fill="currentColor"/>
+            <rect class="fi-chip" x="2.4" y="11.2" width="23.2" height="6.6" rx="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="7" cy="14.5" r="0.9" fill="currentColor"/>
+            <rect x="9.6" y="13.7" width="8.6" height="1.6" rx="0.8" fill="currentColor"/>
+            <rect x="4.6" y="21" width="9.6" height="2.6" rx="1.3" fill="currentColor"/>
+            <circle cx="23.4" cy="6.3" r="2" fill="currentColor"/>
+          </svg>
+          <h3 class="feature__title">每行一条<br>字幕</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 240ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="2.6" y="5.4" width="22.8" height="17.2" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect class="fi-bar" x="8" y="11.6" width="2.2" height="4.8" rx="1.1" fill="currentColor"/>
+            <rect class="fi-bar" x="11.8" y="9.6" width="2.2" height="8.8" rx="1.1" fill="currentColor"/>
+            <rect class="fi-bar" x="15.6" y="8.2" width="2.2" height="11.6" rx="1.1" fill="currentColor"/>
+            <rect class="fi-bar" x="19.4" y="10.4" width="2.2" height="7.2" rx="1.1" fill="currentColor"/>
+          </svg>
+          <h3 class="feature__title">内置<br>审阅校对</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 300ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <rect x="3.4" y="5.8" width="21.2" height="16.4" rx="4" fill="currentColor"/>
+            <g class="icon-cut">
+              <rect x="6.4" y="8.2" width="2.4" height="2.4" rx="0.8"/>
+              <rect x="6.4" y="12.8" width="2.4" height="2.4" rx="0.8"/>
+              <rect x="6.4" y="17.4" width="2.4" height="2.4" rx="0.8"/>
+              <rect x="19.2" y="8.2" width="2.4" height="2.4" rx="0.8"/>
+              <rect x="19.2" y="12.8" width="2.4" height="2.4" rx="0.8"/>
+              <rect x="19.2" y="17.4" width="2.4" height="2.4" rx="0.8"/>
+            </g>
+            <rect class="icon-cut fi-sub" x="10.6" y="13.6" width="6.8" height="1.7" rx="0.85"/>
+            <rect class="icon-cut fi-sub" x="10.6" y="16.4" width="4.4" height="1.7" rx="0.85"/>
+          </svg>
+          <h3 class="feature__title">Resolve 就绪<br>直接导出</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 360ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="10.2" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <g class="fi-hands">
+              <path d="M14 8.2V14l3.9 2.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <circle cx="14" cy="14" r="1.5" fill="currentColor"/>
+          </svg>
+          <h3 class="feature__title">时间码<br>偏移</h3>
+        </article>
+
+        <article class="feature reveal" style="--reveal-delay: 420ms">
+          <svg class="feature__icon" viewBox="0 0 28 28" aria-hidden="true">
+            <path class="fi-heart" d="M14 24.6S4.9 19.2 4.9 12.5a5.5 5.5 0 0 1 9.1-3.7 5.5 5.5 0 0 1 9.1 3.7c0 6.7-9.1 12.1-9.1 12.1Z" fill="currentColor"/>
+            <path d="M7.6 14.2h3.1l1.5-3.1 2.4 5.4 1.5-2.3h3.6" fill="none" stroke="var(--color-bg)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h3 class="feature__title">免费 &amp;<br>开源</h3>
+        </article>
+      </div>
+    </section>
+
+    <section class="install reveal" id="install" aria-labelledby="install-title">
+      <h2 class="section-title" id="install-title">一分钟上手</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num" aria-hidden="true">1</span>
+          <h3 class="step__title">下载并拖入</h3>
+          <p class="step__body">从 Releases 下载最新 DMG，打开后把 <strong>Script2Subs</strong> 拖进「应用程序」文件夹。</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">2</span>
+          <h3 class="step__title">清除隔离标记</h3>
+          <p class="step__body">当前版本尚未公证，首次打开会被拦截。先运行一次下面的命令，再打开应用：</p>
+          <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/Script2Subs.app"</code></pre>
+          <p class="step__fine">提示「未识别的开发者」？右键点击应用 → <strong>打开</strong> 也可以。</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">3</span>
+          <h3 class="step__title">生成字幕</h3>
+          <p class="step__body">在面板中选择旁白音频和文稿，然后把 <code class="inline">bilingual.srt</code> 直接导出到 Resolve。</p>
+        </li>
+      </ol>
+      <p class="install__note">
+        语音转写由 <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a> 驱动（需单独安装），也可以导入你自己的 SRT 或时间轴 JSON。
+      </p>
+    </section>
+
+    <section class="faq reveal" id="faq" aria-labelledby="faq-title">
+      <h2 class="section-title" id="faq-title">常见问题</h2>
+
+      <div class="faq__list">
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-1" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-1">
+              <span class="faq__question">遇到 bug 怎么办？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-1" role="region" aria-labelledby="faq-trigger-1" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>如果在使用 Script2Subs 时遇到问题，可以在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/script2subs/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-2" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-2">
+              <span class="faq__question">需要安装 AutoSubs 吗？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-2" role="region" aria-labelledby="faq-trigger-2" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>只有在转写旁白时才需要。Script2Subs 调用 <a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 AutoSubs">AutoSubs</a> 命令行工具获取逐词时间轴；如果你已经有 AutoSubs JSON 或任意旁白 SRT，不装 AutoSubs 也能对齐。</p>
+                  <p class="faq__muted">macOS 应用未内置 AutoSubs——请单独安装，或导入自己的时间轴文件。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-3" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-3">
+              <span class="faq__question">Script2Subs 会改写我的文稿吗？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-3" role="region" aria-labelledby="faq-trigger-3" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>不会。你的文稿永远不会被改写、转述或自动纠正——对齐只决定每一行什么时候出现。自动断行也会保留每一个字符，一旦会改变文字就会中止。</p>
+                  <p class="faq__muted">按你希望观众在屏幕上看到的样子来写。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-4" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-4">
+              <span class="faq__question">两种语言如何配对？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-4" role="region" aria-labelledby="faq-trigger-4" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>把主文稿和副文稿保持严格逐行对应：一个文件的第 N 行对应另一个文件的第 N 行。两种语言会叠在同一条 bilingual.srt 字幕里，在 Resolve 中保持同步、一起移动。</p>
+                  <p class="faq__muted">两个文件的行数必须完全一致。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-5" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-5">
+              <span class="faq__question">导出的字幕如何在达芬奇 Resolve 中使用？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-5" role="region" aria-labelledby="faq-trigger-5" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>把 bilingual.srt 导入媒体池（文件 → 导入 → 字幕），再拖到时间线上。如果时间线不是从 00:00:00:00 开始，对齐时用 --offset 加上起始时间（秒）。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-6" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-6">
+              <span class="faq__question">为什么 macOS 提示应用「已损坏」？</span>
+              <span class="faq__symbol" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm0-9.902c-.61 0-.938-.34-.95-.961l-.163-6.387c-.012-.62.445-1.066 1.101-1.066.645 0 1.125.457 1.114 1.078l-.165 6.375c-.011.633-.351.96-.937.96Zm0 3.926c-.703 0-1.313-.563-1.313-1.254 0-.692.598-1.266 1.313-1.266s1.312.563 1.312 1.266c0 .703-.609 1.254-1.312 1.254Z"/></svg>
+              </span>
+            </button>
+            <div class="faq__panel" id="faq-panel-6" role="region" aria-labelledby="faq-trigger-6" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>它不是真的损坏——当前版本尚未公证，下载后被 macOS 隔离了。在终端里运行一次下面的命令，然后打开应用：</p>
+                  <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/Script2Subs.app"</code></pre>
+                  <p class="faq__muted">右键点击应用 → 打开也可以。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-7" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-7">
+              <span class="faq__question">Script2Subs 免费吗？</span>
+              <span class="faq__symbol" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm-1.313-6.363c-.398 0-.726-.152-1.03-.563L8.3 15.125c-.176-.234-.281-.504-.281-.762 0-.539.41-.972.949-.972.328 0 .586.117.879.504l2.379 3.07 5.003-8.04c.223-.363.528-.538.844-.538.504 0 .985.351.985.89 0 .27-.141.54-.293.774l-5.508 8.683c-.246.375-.586.563-.985.563Z"/></svg>
+              </span>
+            </button>
+            <div class="faq__panel" id="faq-panel-7" role="region" aria-labelledby="faq-trigger-7" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>免费。Script2Subs 以 MIT 协议开源——无需账号、无需订阅，桌面应用已内置所需的一切。</p>
+                  <p class="faq__muted">转写依赖 AutoSubs，其可选的 MMS 强制对齐权重采用 CC BY-NC 4.0 协议（非商用）。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-8" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-8">
+              <span class="faq__question">Script2Subs 会收集任何数据吗？</span>
+              <span class="faq__symbol" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm-4.36-7.3v-4.805c0-.856.352-1.278 1.055-1.325v-1.418c0-2.226 1.336-3.726 3.305-3.726s3.305 1.5 3.305 3.726v1.418c.703.047 1.054.47 1.054 1.325v4.804c0 .903-.398 1.325-1.23 1.325h-6.258c-.832 0-1.23-.422-1.23-1.325Zm2.32-6.141h4.079v-1.547c0-1.418-.82-2.356-2.04-2.356-1.218 0-2.038.938-2.038 2.356v1.547Z"/></svg>
+              </span>
+            </button>
+            <div class="faq__panel" id="faq-panel-8" role="region" aria-labelledby="faq-trigger-8" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>不会。Script2Subs 完全在你的 Mac 上运行——桌面应用的服务只监听 127.0.0.1，你录制或编写的内容不会被发送到任何地方。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-9" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-9">
+              <span class="faq__question">导出前可以调整时间轴吗？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-9" role="region" aria-labelledby="faq-trigger-9" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>可以。应用的「检查」步骤会播放音频并高亮当前字幕；语速过快、过长或与旁白不匹配的行会被标记，你可以调整时间参数并重新对齐，无需离开窗口。</p>
+                  <p class="faq__muted">每次导出还会附带 timing_report.csv，列出每条字幕的字速、间隔和标记。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq__item" data-faq-item>
+          <span class="faq__icon-wrap" aria-hidden="true">
+            <svg class="faq__icon" viewBox="0 0 24 24">
+              <path class="faq__icon-line faq__icon-line--h" d="M19.5 12H4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="faq__icon-line faq__icon-line--v" d="M12 4.5V19.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div class="faq__body">
+            <button class="faq__trigger" type="button" id="faq-trigger-10" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-10">
+              <span class="faq__question">可以不用桌面应用吗？</span>
+            </button>
+            <div class="faq__panel" id="faq-panel-10" role="region" aria-labelledby="faq-trigger-10" inert>
+              <div class="faq__panel-inner">
+                <div class="faq__answer">
+                  <p>可以。命令行工具能完成应用里的全部操作——对齐、断行、导出——桌面应用只是同一套流程的窗口。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq__more">
+        <h3 class="faq__more-title">还有更多问题？</h3>
+        <p>如果还有其他疑问，欢迎在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/script2subs/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include footer
+    github-aria="GitHub 上的 Script2Subs"
+    releases-aria="版本发布与下载"
+    pypi-aria="PyPI 上的 Script2Subs"
+    autosubs-aria="AutoSubs：Script2Subs 依赖的转写引擎"
+  -->
+
+  <script type="module" src="../app.js"></script>
+</body>
+</html>

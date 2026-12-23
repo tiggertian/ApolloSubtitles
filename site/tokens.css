@@ -55,8 +55,6 @@
   --color-scene-island: #0b0908;
   --color-scene-chip-bg: rgb(255 240 223 / 0.07);
   --color-scene-chip-text: rgb(255 228 201 / 0.9);
-  --color-scene-shine-a: #ffe4c9;
-  --color-scene-shine-b: rgb(253 164 175 / 0.6);
   --color-scene-wave: rgb(255 240 223 / 0.06);
 
   /* ---- Typography ---------------------------------------------------- */
@@ -90,6 +88,12 @@
   --tracking-tight: -0.025em;
   --tracking-snug: -0.014em;
   --tracking-wide: 0.025em;
+
+  /* ---- Icon + rule sizes --------------------------------------------- */
+  --icon-sm: 1.375rem;       /* 22px: FAQ note + accordion glyphs */
+  --icon-md: 1.875rem;       /* 30px: FAQ shield symbols */
+  --rule-width: 2px;         /* FAQ dividers + link underlines */
+  --rule-width-strong: 3px;  /* focused link underline */
 
   /* ---- Spacing scale (4px base) -------------------------------------- */
   --space-1: 0.25rem;
@@ -154,6 +158,7 @@
   /* ---- Layout -------------------------------------------------------- */
   --content-max: 80rem;
   --content-narrow: 64rem;
+  --content-faq: 48rem;
 }
 
 @media (prefers-color-scheme: dark) {
