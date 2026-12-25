@@ -8,25 +8,8 @@ import {
 } from "./saveDialog";
 import { basename } from "../utils";
 
-const THEME_KEY = "apollo.workspace.theme";
-
-export function initTheme(): void {
-  const saved = window.localStorage.getItem(THEME_KEY);
-  const preferred = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  document.documentElement.dataset.theme = preferred;
-}
-
-function toggleTheme(): void {
-  const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  const next = current === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  window.localStorage.setItem(THEME_KEY, next);
-  store.emit();
-}
-
 export class HeaderView {
   root: HTMLElement;
-  private themeButton: HTMLButtonElement;
   private undoButton: HTMLButtonElement;
   private redoButton: HTMLButtonElement;
   private saveButton: HTMLButtonElement;
@@ -36,14 +19,6 @@ export class HeaderView {
   private savedLabel: HTMLElement;
 
   constructor() {
-    this.themeButton = el("button", {
-      class: "icon-button",
-      type: "button",
-      "aria-label": "Toggle light or dark theme",
-      html: icon("sun"),
-    }) as HTMLButtonElement;
-    this.themeButton.addEventListener("click", toggleTheme);
-
     const newButton = el("button", {
       class: "button ghost",
       type: "button",
@@ -133,13 +108,6 @@ export class HeaderView {
       this.saveButton,
       this.saveAsButton,
       this.exportButton,
-      this.themeButton,
-      el("a", {
-        class: "button ghost small classic-link",
-        href: "/",
-        text: "Classic wizard",
-        title: "Open the previous four-step workflow",
-      }),
     ]);
 
     this.root = el("header", { class: "topbar" }, [brand, actions]);
@@ -174,6 +142,5 @@ export class HeaderView {
     this.saveButton.disabled = !open || busy;
     this.saveAsButton.disabled = !open || busy;
     this.exportButton.disabled = !open || busy || !(project?.tracks ?? []).length;
-    this.themeButton.innerHTML = icon(document.documentElement.dataset.theme === "dark" ? "moon" : "sun");
   }
 }

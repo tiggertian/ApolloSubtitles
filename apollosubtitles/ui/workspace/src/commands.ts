@@ -396,7 +396,7 @@ export interface GenerateOptions {
 
 export async function generateCaptions(options: GenerateOptions): Promise<boolean> {
   const retry = () => void generateCaptions(options);
-  store.set({ busy: "Transcribing media", jobLogOpen: true });
+  store.set({ busy: "Transcribing media" });
   try {
     const started = await api.transcribe({
       engine: options.engine,
@@ -407,7 +407,7 @@ export async function generateCaptions(options: GenerateOptions): Promise<boolea
     setSnapshot(started);
     const transcriptPath = started.transcript_path ?? started.job?.json_path ?? undefined;
     let job = started.job ?? null;
-    store.set({ job, jobLogOpen: true });
+    store.set({ job });
     if (job?.running) {
       while (job?.running) {
         await sleep(450);

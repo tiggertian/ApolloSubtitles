@@ -129,10 +129,7 @@ export class CaptionsView {
 
     this.root = el("section", { class: "panel captions-panel", "aria-label": "Captions" }, [
       el("header", { class: "panel-head captions-head" }, [
-        el("div", {}, [
-          el("span", { class: "eyebrow", text: "Captions" }),
-          el("h2", { text: "Caption track" }),
-        ]),
+        el("h2", { text: "Caption track" }),
         this.addTrackButton,
       ]),
       this.tabs,

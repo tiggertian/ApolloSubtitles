@@ -1,48 +1,104 @@
-/* Apollo workspace design tokens. Every color, space, radius, type size,
-   shadow and z-index in style.css comes from these semantic tokens. Light and
-   dark share the same names; the workspace sets data-theme="dark" or "light". */
-:root {
-  color-scheme: light;
+/* Apollo workspace design tokens — smoked-glass dark theme.
+   Every color, space, radius, type size, shadow, blur and z-index in
+   style.css comes from these semantic tokens. */
 
-  /* Color: light */
-  --color-bg: #fff0df;
-  --color-text: #292524;
-  --color-text-muted: rgb(41 37 36 / 0.78);
-  --color-text-faint: rgb(41 37 36 / 0.7);
-  --color-text-ghost: rgb(41 37 36 / 0.6);
-  --color-surface: #fffaf4;
-  --color-surface-raised: #ffffff;
-  --color-surface-muted: rgb(41 37 36 / 0.05);
-  --color-surface-muted-hover: rgb(41 37 36 / 0.09);
-  --color-border: rgb(41 37 36 / 0.1);
-  --color-border-strong: rgb(41 37 36 / 0.18);
-  --color-header-bg: rgb(255 240 223 / 0.9);
-  --color-accent: #fda4af;
-  --color-accent-ink: #9f1239;
-  --color-accent-faint: rgb(253 164 175 / 0.32);
-  --color-ink: #292524;
-  --color-ink-hover: #1c1917;
-  --color-on-ink: #fff0df;
-  --color-on-ink-muted: rgb(255 240 223 / 0.7);
-  --color-danger: #b42318;
-  --color-danger-bg: #fdf2f1;
-  --color-warn: #a85a0a;
-  --color-warn-bg: #fcf5ec;
-  --color-ok: #166534;
-  --color-ok-bg: #f0fdf4;
-  --color-focus: #9f1239;
-  --color-selection: rgb(253 164 175 / 0.3);
-  --color-media-bg: #171210;
-  --color-media-text: #fff0df;
-  --color-media-muted: rgb(255 240 223 / 0.72);
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/geist-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Color: smoked glass over rose dusk */
+  --color-bg: #08070c;
+  --color-bg-deep: #050409;
+  --gradient-backdrop:
+    radial-gradient(60rem 42rem at 8% -12%, rgb(255 105 146 / 0.32), transparent 62%),
+    radial-gradient(50rem 38rem at 96% -4%, rgb(255 168 98 / 0.2), transparent 64%),
+    radial-gradient(56rem 46rem at 52% 118%, rgb(146 88 255 / 0.18), transparent 66%),
+    linear-gradient(160deg, #08070c 0%, #100c16 48%, #07060a 100%);
+  --color-text: #f9f2ed;
+  --color-text-muted: rgb(249 242 237 / 0.74);
+  --color-text-faint: rgb(249 242 237 / 0.56);
+  --color-text-ghost: rgb(249 242 237 / 0.4);
+  --color-surface: rgb(255 255 255 / 0.06);
+  --color-surface-raised: rgb(255 255 255 / 0.09);
+  --color-surface-muted: rgb(255 255 255 / 0.05);
+  --color-surface-muted-hover: rgb(255 255 255 / 0.1);
+  --color-glass: rgb(255 255 255 / 0.055);
+  --color-glass-soft: rgb(255 255 255 / 0.035);
+  --color-glass-strong: rgb(255 255 255 / 0.085);
+  --color-glass-hover: rgb(255 255 255 / 0.11);
+  --color-glass-border: rgb(255 255 255 / 0.14);
+  --color-glass-border-strong: rgb(255 255 255 / 0.24);
+  --color-glass-highlight: rgb(255 255 255 / 0.16);
+  --gradient-glass: linear-gradient(155deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.025) 48%, rgb(255 255 255 / 0.055) 100%);
+  --gradient-primary: linear-gradient(135deg, #fff6f0 0%, #ffd9e3 100%);
+  --gradient-accent: linear-gradient(135deg, #ffb6c8 0%, #ff7ca4 55%, #ffa07f 100%);
+  --color-border: rgb(255 255 255 / 0.12);
+  --color-border-strong: rgb(255 255 255 / 0.22);
+  --color-header-bg: rgb(12 9 16 / 0.58);
+  --color-accent: #ff8fab;
+  --color-accent-strong: #ff6f96;
+  --color-accent-ink: #ffc4d3;
+  --color-accent-faint: rgb(255 143 175 / 0.2);
+  --color-on-accent: #2a0b16;
+  --color-ink: #fff4ee;
+  --color-ink-hover: #ffffff;
+  --color-on-ink: #1a0f15;
+  --color-on-ink-muted: rgb(26 15 21 / 0.68);
+  --color-danger: #ff9b9b;
+  --color-danger-bg: rgb(255 86 108 / 0.14);
+  --color-danger-border: rgb(255 134 150 / 0.38);
+  --color-warn: #ffd08a;
+  --color-warn-bg: rgb(255 176 92 / 0.14);
+  --color-warn-border: rgb(255 190 120 / 0.36);
+  --color-ok: #8ef0c0;
+  --color-ok-bg: rgb(74 222 155 / 0.12);
+  --color-ok-border: rgb(120 235 180 / 0.34);
+  --color-focus: #ffb6ca;
+  --color-selection: rgb(255 143 175 / 0.18);
+  --color-media-bg: #050408;
+  --color-media-text: #fdf6f0;
+  --color-media-muted: rgb(253 246 240 / 0.72);
   --color-scene-line: rgb(255 240 223 / 0.14);
-  --color-code-bg: #292524;
-  --color-code-text: #fff0df;
-  --color-media-overlay-bg: rgb(12 10 9 / 0.68);
+  --color-code-bg: rgb(8 6 12 / 0.72);
+  --color-code-text: #f9f2ed;
+  --color-media-overlay-bg: rgb(8 6 12 / 0.68);
+  --color-glass-shadow: rgb(3 2 8 / 0.58);
 
   /* Typography */
-  --font-sans: system-ui, -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Geist", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
@@ -53,6 +109,7 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
+  --text-3xl: 2.125rem;
   --leading-none: 1;
   --leading-tight: 1.15;
   --leading-snug: 1.3;
@@ -76,17 +133,27 @@
   --space-24: 6rem;
 
   /* Radii */
-  --radius-xs: 2px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
-  /* Shadows */
-  --shadow-chip: 0 1px 2px rgb(68 32 6 / 0.08), 0 8px 16px -8px rgb(68 32 6 / 0.2);
-  --shadow-card: 0 25px 50px -12px rgb(68 32 6 / 0.28);
-  --shadow-focus: 0 0 0 3px rgb(253 164 175 / 0.45);
+  /* Blur + shadows */
+  --blur-panel: blur(22px) saturate(140%);
+  --blur-bar: blur(18px) saturate(145%);
+  --blur-chip: blur(10px) saturate(140%);
+  --blur-backdrop: blur(10px) saturate(120%);
+  --filter-logo: drop-shadow(0 10px 22px rgb(255 143 175 / 0.45));
+  --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 18px -10px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --shadow-chip-hover: 0 2px 4px rgb(0 0 0 / 0.32), 0 14px 26px -12px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow-panel: 0 28px 64px -28px rgb(0 0 0 / 0.78), 0 4px 14px -4px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.13);
+  --shadow-card: 0 36px 90px -24px rgb(0 0 0 / 0.82), 0 6px 18px -6px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  --shadow-primary: 0 10px 28px -12px rgb(255 143 175 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.65);
+  --shadow-focus: 0 0 0 3px rgb(255 143 175 / 0.38);
+  --shadow-input: inset 0 1px 2px rgb(0 0 0 / 0.28);
+  --modal-backdrop: rgb(4 3 8 / 0.62);
 
   /* Motion */
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -116,42 +183,4 @@
   --hairline: 1px;
   --border-strong: 2px;
   --icon-size: 1.125rem;
-  --modal-backdrop: rgb(12 10 9 / 0.55);
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-bg: #1c1917;
-  --color-text: #fff0df;
-  --color-text-muted: rgb(255 240 223 / 0.78);
-  --color-text-faint: rgb(255 240 223 / 0.66);
-  --color-text-ghost: rgb(255 240 223 / 0.54);
-  --color-surface: #292524;
-  --color-surface-raised: #322d2a;
-  --color-surface-muted: rgb(255 240 223 / 0.05);
-  --color-surface-muted-hover: rgb(255 240 223 / 0.09);
-  --color-border: rgb(255 240 223 / 0.12);
-  --color-border-strong: rgb(255 240 223 / 0.22);
-  --color-header-bg: rgb(28 25 23 / 0.92);
-  --color-accent: #fda4af;
-  --color-accent-ink: #fecdd3;
-  --color-accent-faint: rgb(253 164 175 / 0.26);
-  --color-ink: #fff0df;
-  --color-ink-hover: #fffaf4;
-  --color-on-ink: #1c1917;
-  --color-on-ink-muted: rgb(28 25 23 / 0.68);
-  --color-danger: #fca5a5;
-  --color-danger-bg: rgb(127 29 29 / 0.3);
-  --color-warn: #fcd34d;
-  --color-warn-bg: rgb(120 53 15 / 0.3);
-  --color-ok: #86efac;
-  --color-ok-bg: rgb(20 83 45 / 0.3);
-  --color-focus: #fda4af;
-  --color-selection: rgb(253 164 175 / 0.22);
-  --color-code-bg: #0c0a09;
-  --color-code-text: #fff0df;
-  --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 16px -8px rgb(0 0 0 / 0.5);
-  --shadow-card: 0 25px 50px -12px rgb(0 0 0 / 0.55);
-  --shadow-focus: 0 0 0 3px rgb(253 164 175 / 0.4);
-  --modal-backdrop: rgb(0 0 0 / 0.65);
 }

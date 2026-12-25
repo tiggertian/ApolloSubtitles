@@ -6,11 +6,10 @@ import {
 } from "./commands";
 import { store, type WorkspaceState } from "./state";
 import { el } from "./views/dom";
-import { HeaderView, initTheme } from "./views/header";
+import { HeaderView } from "./views/header";
 import { icon, logoMark } from "./views/icons";
 import { CaptionsView } from "./views/captions";
 import { InspectorView } from "./views/inspector";
-import { IssuesView } from "./views/issues";
 import { MediaView } from "./views/media";
 import {
   openMediaPickerForNew, openProjectPicker, openSaveAsPicker,
@@ -27,7 +26,6 @@ class WorkspaceApp {
   private media: MediaView;
   private captions: CaptionsView;
   private inspector: InspectorView;
-  private issues: IssuesView;
   private placeholder: HTMLElement;
 
   constructor(root: HTMLElement) {
@@ -41,14 +39,10 @@ class WorkspaceApp {
     this.media = new MediaView();
     this.captions = new CaptionsView();
     this.inspector = new InspectorView();
-    this.issues = new IssuesView();
     this.workspace = el("div", { class: "workspace-grid" }, [
       this.media.root,
       this.captions.root,
-      el("div", { class: "right-rail" }, [
-        this.inspector.root,
-        this.issues.root,
-      ]),
+      this.inspector.root,
     ]);
     this.workspace.hidden = true;
     this.screen.append(this.placeholder, this.workspace);
@@ -97,7 +91,6 @@ class WorkspaceApp {
     this.placeholder.append(el("section", { class: "empty-screen" }, [
       el("div", { class: "empty-hero" }, [
         el("span", { class: "empty-brand", html: logoMark(52) }),
-        el("span", { class: "eyebrow", text: "ApolloSubtitles workspace" }),
         el("h1", { text: "Open media. Get captions. Make them right." }),
         el("p", {
           class: "lede",
@@ -159,7 +152,6 @@ class WorkspaceApp {
     this.media.update(state);
     this.captions.update(state);
     this.inspector.update(state);
-    this.issues.update(state);
   }
 }
 
@@ -190,7 +182,6 @@ function bindShortcuts(): void {
   });
 }
 
-initTheme();
 const root = document.getElementById("workspace-root");
 if (root) {
   const app = new WorkspaceApp(root);

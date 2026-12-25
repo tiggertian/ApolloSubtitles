@@ -82,10 +82,7 @@ export class MediaView {
 
     this.root = el("section", { class: "panel media-panel", "aria-label": "Media preview" }, [
       el("header", { class: "panel-head" }, [
-        el("div", {}, [
-          el("span", { class: "eyebrow", text: "Media" }),
-          el("h2", { text: "Preview" }),
-        ]),
+        el("h2", { text: "Preview" }),
         changeButton,
       ]),
       this.stage,

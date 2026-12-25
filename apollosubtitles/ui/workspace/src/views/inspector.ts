@@ -160,10 +160,7 @@ export class InspectorView {
 
     this.root = el("section", { class: "panel inspector-panel", "aria-label": "Inspector" }, [
       el("header", { class: "panel-head" }, [
-        el("div", {}, [
-          el("span", { class: "eyebrow", text: "Selection" }),
-          this.title,
-        ]),
+        this.title,
       ]),
       this.emptyBox,
       this.form,

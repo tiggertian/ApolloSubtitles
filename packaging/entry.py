@@ -17,7 +17,7 @@ def main():
     args = _argv()
     if not args:
         from apollosubtitles.ui.app import main as ui_main
-        return ui_main(["--project", os.path.expanduser("~"), "--workspace"])
+        return ui_main(["--project", os.path.expanduser("~")])
     from apollosubtitles.cli import main as cli_main
     return cli_main(args)
 

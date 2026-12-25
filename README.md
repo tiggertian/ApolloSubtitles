@@ -247,24 +247,7 @@ look across platforms.
 
 ## The desktop app
 
-`apollosubtitles ui` opens the classic four-step script workflow in a native
-window:
-
-1. **Source** — pick any audio or video. Don't have timings yet? Transcribe
-   from the app with whisper.cpp (or AutoSubs): choose a model and language,
-   run it, and its log streams in the window.
-2. **Scripts** — pick the primary/secondary pair. The app checks they're 1:1
-   and lets you preview and apply re-flow with a live diff.
-3. **Review** — run the alignment, then scrub the audio with the cue table
-   highlighted in time. Tweak timing knobs and see the stale-result banner until
-   you re-run.
-4. **Export** — choose SRT, WebVTT, ASS, or all of them, an output folder,
-   write the files, and reveal them in your file manager.
-
-### Project workspace
-
-`apollosubtitles ui --workspace` (or the **Classic wizard** link in the
-workspace) opens the all-in-one project workspace at `/workspace`:
+`apollosubtitles ui` opens the project workspace in a native window:
 
 - create a project from media, or open an existing `.apollo` file;
 - import SRT/VTT/ASS subtitles, add tracks, or generate captions locally from
@@ -279,8 +262,7 @@ workspace) opens the all-in-one project workspace at `/workspace`:
 
 Every POST on the local server requires the per-session token and a same-origin
 `Origin` header; binding stays on `127.0.0.1`. Useful flags:
-`--no-window` (headless), `--browser`, `--workspace`, `--port N`,
-`--project DIR`.
+`--no-window` (headless), `--browser`, `--port N`, `--project DIR`.
 
 ## Project layout
 
@@ -300,7 +282,7 @@ apollosubtitles/
   errors.py       user-facing error type
   project/        .apollo project model, operations, undo history, atomic storage, export
   captions/       transcript loading, deterministic segmentation, proposals/reconciliation
-  ui/             local HTTP server, desktop launcher, classic static SPA
+  ui/             local HTTP server and desktop launcher
   ui/workspace/   typed Vite workspace frontend (separate state/commands/views)
   ui/static/workspace/  built workspace assets shipped in the package
 site/             Vite landing page (GitHub Pages: actions/deploy-pages)

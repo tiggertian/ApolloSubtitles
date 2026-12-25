@@ -110,13 +110,14 @@ class AuthAndRoutingTests(ServerCase):
             self.assertEqual(status, 403, path)
 
     def test_workspace_route_assets_and_static_traversal(self):
-        status, headers, body = self.api.request("/workspace")
-        self.assertEqual(status, 200)
-        html = body.decode("utf-8")
-        self.assertIn("ApolloSubtitles", html)
-        self.assertIn(self.state.token, html)
-        self.assertIn("/static/workspace/assets/", html)
-        self.assertNotIn("__APOLLOSUBTITLES_TOKEN__", html)
+        for route in ("/", "/workspace"):
+            status, headers, body = self.api.request(route)
+            self.assertEqual(status, 200, route)
+            html = body.decode("utf-8")
+            self.assertIn("ApolloSubtitles", html)
+            self.assertIn(self.state.token, html)
+            self.assertIn("/static/workspace/assets/", html)
+            self.assertNotIn("__APOLLOSUBTITLES_TOKEN__", html)
 
         asset = None
         for name in os.listdir(os.path.join(server_module.STATIC_DIR,

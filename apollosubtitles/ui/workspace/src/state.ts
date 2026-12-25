@@ -19,7 +19,6 @@ export interface WorkspaceState {
   seekNonce: number;
   busy: string | null;
   job: Job | null;
-  jobLogOpen: boolean;
   notice: Notice | null;
   proposals: Proposal[] | null;
   exported: { files: string[]; outdir: string } | null;
@@ -40,7 +39,6 @@ class Store {
     seekNonce: 0,
     busy: null,
     job: null,
-    jobLogOpen: false,
     notice: null,
     proposals: null,
     exported: null,

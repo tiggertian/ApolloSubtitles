@@ -1,5 +1,5 @@
 import { dismissNotice, refreshProject, reloadProject } from "../commands";
-import { store, type WorkspaceState } from "../state";
+import { type WorkspaceState } from "../state";
 import { el } from "./dom";
 import { icon } from "./icons";
 import { openSaveAsPicker } from "./saveDialog";
@@ -78,29 +78,12 @@ export class StatusBarView {
   root: HTMLElement;
   private left: HTMLElement;
   private right: HTMLElement;
-  private logToggle: HTMLButtonElement;
-  private logPanel: HTMLElement;
-  private logPre: HTMLElement;
-  private logTitle: HTMLElement;
 
   constructor() {
     this.left = el("div", { class: "status-left" });
     this.right = el("div", { class: "status-right" });
-    this.logToggle = el("button", {
-      class: "button ghost small",
-      type: "button",
-      text: "Job log",
-      onclick: () => store.set({ jobLogOpen: !store.get().jobLogOpen }),
-    });
-    this.logTitle = el("span", { class: "log-title" });
-    this.logPre = el("pre", { class: "job-log-lines" });
-    this.logPanel = el("div", { class: "job-log", hidden: true }, [
-      el("div", { class: "job-log-head" }, [this.logTitle, this.logToggle]),
-      this.logPre,
-    ]);
     this.root = el("footer", { class: "statusbar" }, [
       el("div", { class: "statusbar-row" }, [this.left, this.right]),
-      this.logPanel,
     ]);
   }
 
@@ -112,9 +95,7 @@ export class StatusBarView {
     } else if (snapshot?.open && snapshot.project) {
       const tracks = snapshot.project.tracks;
       const cues = tracks.reduce((sum, t) => sum + t.cues.length, 0);
-      const issues = snapshot.view?.issues.length ?? 0;
       const bits = [`${tracks.length} track${tracks.length === 1 ? "" : "s"}`, `${cues} cue${cues === 1 ? "" : "s"}`];
-      if (issues) bits.push(`${issues} issue${issues === 1 ? "" : "s"}`);
       if (snapshot.transcript) bits.push(`transcript ${snapshot.transcript.word_count} words`);
       this.left.append(el("span", { class: "status-text", text: bits.join(" · ") }));
     } else {
@@ -122,7 +103,7 @@ export class StatusBarView {
     }
     const job = state.job ?? snapshot?.job ?? null;
     this.right.replaceChildren();
-    if (job && (job.running || job.exit_code !== null || (job.lines?.length ?? 0) > 0)) {
+    if (job && (job.running || job.exit_code !== null || Boolean(job.error))) {
       const status = job.running
         ? "Transcribing…"
         : job.error
@@ -131,16 +112,6 @@ export class StatusBarView {
             ? "Last job ready"
             : "Last job stopped";
       this.right.append(el("span", { class: `status-text${job.error ? " is-error" : ""}`, text: status }));
-      this.logToggle.hidden = false;
-    } else {
-      this.logToggle.hidden = true;
-    }
-    const showLog = Boolean(job && (state.jobLogOpen || job.running) && (job.lines?.length || job.error));
-    this.logPanel.hidden = !showLog;
-    if (job && showLog) {
-      this.logTitle.textContent = job.running ? "Transcription log" : job.error ? `Error: ${job.error}` : "Transcription log";
-      this.logPre.textContent = (job.lines ?? []).join("\n");
-      this.logPre.scrollTop = this.logPre.scrollHeight;
     }
   }
 }
