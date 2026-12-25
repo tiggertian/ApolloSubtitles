@@ -7,7 +7,8 @@
 # Env overrides:
 #   PYTHON=/opt/homebrew/bin/python3.14   interpreter used for the build
 #   BUILD_VENV=/tmp/sa-build              where to put the build venv
-#   BUNDLE_AUTOSUBS=1                     embed the official AutoSubs app (~150 MB)
+#   BUNDLE_AUTOSUBS=0                     build without the embedded AutoSubs CLI (~136 MB smaller)
+#   SIGN_IDENTITY="Developer ID Application: ..."  sign with a real identity for notarization
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,7 +40,7 @@ exec "$(cd "$(dirname "$0")" && pwd)/ApolloSubtitles" "$@"
 SH
 chmod +x "$WRAP"
 
-if [ "${BUNDLE_AUTOSUBS:-0}" = "1" ]; then
+if [ "${BUNDLE_AUTOSUBS:-1}" != "0" ]; then
   "$ROOT/packaging/fetch_autosubs.sh"
   SRC="$ROOT/.cache/autosubs/AutoSubs.app/Contents/MacOS"
   RES="$APP/Contents/Resources"
@@ -58,11 +59,28 @@ if [ "${BUNDLE_AUTOSUBS:-0}" = "1" ]; then
   echo "   NOTE: MMS forced-alignment weights are CC BY-NC 4.0 (non-commercial) and are not bundled."
 fi
 
-# Adding the CLI wrapper (and any bundled files) invalidates the ad-hoc
-# signature PyInstaller wrote. On Apple Silicon an invalid seal makes macOS
-# report the app as "damaged"; re-sign ad-hoc so it launches (still unsigned,
-# so Gatekeeper will ask about an unidentified developer after quarantine).
-if command -v codesign >/dev/null 2>&1; then
+# Adding the CLI wrapper (and any bundled files) invalidates the signature
+# PyInstaller wrote. Re-sign the whole bundle; with SIGN_IDENTITY this is the
+# Developer ID / hardened-runtime signature Gatekeeper and notarization need.
+if [ -n "${SIGN_IDENTITY:-}" ]; then
+  command -v codesign >/dev/null 2>&1 || {
+    echo "error: codesign not found; install Xcode command line tools" >&2
+    exit 1
+  }
+  echo ">> signing with: $SIGN_IDENTITY"
+  if [ -d "$APP/Contents/Resources/bin" ]; then
+    for bin in "$APP"/Contents/Resources/bin/*; do
+      [ -f "$bin" ] || continue
+      codesign --force --options runtime --timestamp \
+        --sign "$SIGN_IDENTITY" "$bin"
+    done
+  fi
+  codesign --force --deep --options runtime --timestamp \
+    --entitlements "$ROOT/packaging/entitlements.plist" \
+    --sign "$SIGN_IDENTITY" "$APP"
+  codesign --verify --deep --strict --verbose=2 "$APP"
+  echo ">> signed and verified: $APP"
+elif command -v codesign >/dev/null 2>&1; then
   codesign --force --deep --sign - "$APP" \
     && echo ">> re-signed (ad-hoc) so the bundle is not reported as damaged" \
     || echo ">> WARN: ad-hoc codesign failed; macOS may report the app as damaged"

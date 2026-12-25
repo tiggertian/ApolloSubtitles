@@ -31,12 +31,14 @@ The alignment, script re-flow, bilingual pairing, diagnostics, desktop UI and
 subtitle generation (SRT, WebVTT, ASS) in this repository are original to
 ApolloSubtitles.
 
-Optional AutoSubs bundle
-------------------------
-Release builds are normally shipped without AutoSubs. A separate "with-AutoSubs"
-variant embeds the official AutoSubs app (MIT) so transcription works out of the
-box. Transcription models are downloaded by AutoSubs on first use and are subject
-to their own licenses. In particular, AutoSubs' optional MMS forced-alignment
-weights are licensed CC BY-NC 4.0 (non-commercial); they are never bundled here
-and are downloaded by AutoSubs only when forced alignment is used. Do not
-distribute that variant for commercial use.
+Bundled AutoSubs CLI
+--------------------
+macOS app builds embed the official AutoSubs CLI and its `ffmpeg` sidecar (MIT)
+by default so transcription works with no separate install. Set
+`BUNDLE_AUTOSUBS=0` to build without them. Source and PyPI installs invoke an
+externally installed `autosubs` or `whisper-cli` binary instead. Transcription
+models are downloaded by AutoSubs on first use and are subject to their own
+licenses. In particular, AutoSubs' optional MMS forced-alignment weights are
+licensed CC BY-NC 4.0 (non-commercial); they are never bundled here and are
+downloaded by AutoSubs only when forced alignment is used. Do not distribute a
+build that uses those weights for commercial purposes.

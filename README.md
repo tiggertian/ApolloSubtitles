@@ -18,13 +18,15 @@ language or two — as SRT, WebVTT, or ASS files.
 - **Review built in.** A local desktop app plays the audio, highlights each
   cue, flags lines that are too fast or too long, and lets you tweak timing
   without leaving the window.
-- **Local-first and self-contained.** Transcription runs offline through
-  whisper.cpp (models download once on first use), with no account, API key,
-  upload, or AutoSubs install required.
+- **Local-first and self-contained.** The macOS app bundles the AutoSubs CLI
+  and `ffmpeg`, so transcription works with no separate install (models
+  download once on first use) — no account, API key, or upload required.
+  whisper.cpp is also supported when installed.
 
-ApolloSubtitles is an independent project. whisper.cpp and (optionally)
-[AutoSubs](https://github.com/tmoroney/auto-subs) are external MIT projects;
-ApolloSubtitles calls their command-line tools and reads their JSON output, and does
+ApolloSubtitles is an independent project. whisper.cpp and
+[AutoSubs](https://github.com/tmoroney/auto-subs) are external MIT projects (the
+macOS app bundles the AutoSubs CLI); ApolloSubtitles calls their command-line
+tools and reads their JSON output, and does
 all of the alignment, re-flow, pairing, diagnostics, UI, and subtitle
 generation itself. See [NOTICE](NOTICE).
 
@@ -39,9 +41,9 @@ your primary script ─┐                                           ▼
 your secondary script ┴──▶ ApolloSubtitles ── sequence-align ──▶ time each line ──▶ SRT/VTT/ASS + report
 ```
 
-1. **A local engine listens.** whisper.cpp transcribes any audio or video
-   with no separate install (or AutoSubs can refine with MMS forced
-   alignment).
+1. **A local engine listens.** AutoSubs (bundled in the macOS app) or
+   whisper.cpp transcribes any audio or video; AutoSubs can also refine with
+   MMS forced alignment.
 2. **ApolloSubtitles aligns.** Your script's words are matched against the
    transcript with a global (Needleman–Wunsch) sequence alignment. Exact matches
    anchor the timing; words that were paraphrased or mis-heard are interpolated
@@ -59,33 +61,27 @@ your secondary script ┴──▶ ApolloSubtitles ── sequence-align ──�
 ### macOS app (no Python required)
 
 Download the latest `ApolloSubtitles-*.dmg` from the
-[Releases](https://github.com/tiggertian/apollosubtitles/releases) page, open it, and
-drag **ApolloSubtitles** to Applications. It opens the dashboard, and the same
-bundle exposes the CLI:
+[Releases](https://github.com/tiggertian/apollosubtitles/releases) page, open it,
+drag **ApolloSubtitles** to Applications, and double-click it. Release builds
+are Developer ID signed and notarized by Apple, so there is no quarantine flag
+to clear and no Terminal command to run.
+
+The app bundles Python, the frontend, and the AutoSubs CLI with its `ffmpeg`
+sidecar, so transcription works with no separate install. Models download on
+first use, and AutoSubs' optional MMS forced-alignment weights are **CC BY-NC
+4.0 (non-commercial)**; see [NOTICE](NOTICE). You can also feed ApolloSubtitles
+existing timings JSON/SRT/VTT.
+
+The same bundle exposes the CLI:
 
 ```bash
 ln -sf "/Applications/ApolloSubtitles.app/Contents/MacOS/apollosubtitles-cli" /usr/local/bin/apollosubtitles
 apollosubtitles --version
 ```
 
-The build is not yet notarized, so macOS blocks the first launch. Clear the
-quarantine flag once, then open it:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"
-```
-
-(Right-click → **Open** also works if you see "unidentified developer". If
-macOS says the app **"is damaged,"** that's the same quarantine issue, not a
-broken download — the command above fixes it.) The standard build bundles
-Python and the frontend. For transcription, install whisper.cpp
-(`brew install whisper-cpp`) — ApolloSubtitles downloads a model automatically on
-first use — or install AutoSubs, or feed ApolloSubtitles existing timings JSON/SRT/VTT.
-
-You can also build with `BUNDLE_AUTOSUBS=1` to embed the AutoSubs CLI (roughly
-136 MB larger), so transcription works with no separate install. Models still
-download on first use, and AutoSubs' optional MMS forced-alignment weights are
-**CC BY-NC 4.0 (non-commercial)**; see [NOTICE](NOTICE).
+To build without the embedded engine (roughly 136 MB smaller), pass
+`BUNDLE_AUTOSUBS=0`; then install whisper.cpp (`brew install whisper-cpp`) or
+AutoSubs, or bring your own timings.
 
 ### From source or PyPI
 
@@ -309,31 +305,51 @@ Releases are automated: push a version tag and
 macOS runner, runs the tests, and attaches the DMG + zip to the GitHub Release.
 
 ```bash
-git tag v0.4.0 && git push origin v0.4.0
+git tag v0.5.0 && git push origin v0.5.0
 ```
 
 The build defaults to `python3.14` (override with `PYTHON=/path/to/python3.14`)
 and installs PyInstaller + pywebview into `.build-venv/`. The bundle includes
-Python and the `ui/static` frontend, but neither whisper.cpp nor AutoSubs —
-install `whisper-cli` (`brew install whisper-cpp`) to transcribe locally, or
-use AutoSubs, or bring existing timings JSON/SRT/VTT. The app is unsigned; to
-share it, sign and notarize it with your Developer ID.
-
-To embed AutoSubs so the app can transcribe with no separate install, pass
-`BUNDLE_AUTOSUBS=1`:
+Python, the `ui/static` frontend, and by default the AutoSubs CLI with its
+`ffmpeg` sidecar in `Contents/Resources/bin` (about 136 MB), so transcription
+works with no separate install. Pass `BUNDLE_AUTOSUBS=0` to build without it
+and rely on an external `whisper-cli` or `autosubs`, or bring existing timings
+JSON/SRT/VTT.
 
 ```bash
-./packaging/fetch_autosubs.sh                 # download AutoSubs into .cache/ (once)
-BUNDLE_AUTOSUBS=1 ./packaging/build_app.sh    # embed it in the .app
+./packaging/build_app.sh                      # embeds AutoSubs (fetches it once)
+BUNDLE_AUTOSUBS=0 ./packaging/build_app.sh    # smaller build, no embedded engine
+./packaging/fetch_autosubs.sh                 # prefetch AutoSubs into .cache/
 ```
 
-This embeds the AutoSubs **CLI** — the `autosubs` and `ffmpeg` binaries go into
-`Contents/Resources/bin` (about 136 MB), not the whole GUI app — and ships the
-MIT notices for the bundled components. The binary is found automatically (you
-can override the path with `AUTOSUBS_BIN`). Models are **not** bundled; AutoSubs
-downloads them on first use. **Licensing:** AutoSubs itself is MIT, but its
-optional MMS forced-alignment weights are **CC BY-NC 4.0** (non-commercial)
-— do not ship that variant commercially.
+Only the AutoSubs **CLI** is embedded — the `autosubs` and `ffmpeg` binaries,
+not the whole GUI app — and the build ships the MIT notices for the bundled
+components. The binary is found automatically (you can override the path with
+`AUTOSUBS_BIN`). Models are **not** bundled; AutoSubs downloads them on first
+use. **Licensing:** AutoSubs itself is MIT, but its optional MMS
+forced-alignment weights are **CC BY-NC 4.0** (non-commercial) — do not
+distribute builds that use those weights commercially.
+
+Release builds are Developer ID signed and notarized when these GitHub Actions
+secrets are configured (tagged releases refuse to publish without them):
+
+- `APPLE_CERTIFICATE_P12` — base64 of a Developer ID Application `.p12`
+  certificate, plus `APPLE_CERTIFICATE_PASSWORD` and `APPLE_TEAM_ID`
+- Notarization credentials: either `APPLE_ID` +
+  `APPLE_APP_SPECIFIC_PASSWORD`, or an App Store Connect API key
+  (`APPLE_API_KEY_P8` with the `.p8` contents, `APPLE_API_KEY_ID`, and
+  `APPLE_API_ISSUER_ID`)
+
+To build and notarize locally, pass the same values through the environment:
+
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARIZE=1 \
+  APPLE_ID="you@example.com" APPLE_APP_SPECIFIC_PASSWORD="xxxx-xxxx-xxxx-xxxx" \
+  APPLE_TEAM_ID="TEAMID" ./packaging/make_dist.sh
+```
+
+Locally built apps without `SIGN_IDENTITY` are only ad-hoc signed, so Gatekeeper
+will still warn when opening them.
 
 ## Development
 
@@ -350,7 +366,8 @@ it on Python 3.10–3.13.
 ## License and attribution
 
 MIT — see [LICENSE](LICENSE). ApolloSubtitles is an independent project that
-can invoke [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT) for
-local transcription and optionally [AutoSubs](https://github.com/tmoroney/auto-subs)
-(MIT) by tmoroney and contributors; it reads their JSON output and includes no
-source from either project. See [NOTICE](NOTICE).
+invokes [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT) and
+[AutoSubs](https://github.com/tmoroney/auto-subs) (MIT) by tmoroney and
+contributors for local transcription (the macOS app bundles the AutoSubs CLI);
+it reads their JSON output and includes no source from either project. See
+[NOTICE](NOTICE).

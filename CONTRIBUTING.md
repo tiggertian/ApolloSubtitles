@@ -72,7 +72,7 @@ output, verify it didn't.
 
 ## Attribution
 
-ApolloSubtitles uses whisper.cpp (MIT) for local transcription and optionally
-AutoSubs (MIT). Don't copy either project's source into this repository — they
-are invoked as external tools. If you add a dependency or borrow an algorithm,
-note its license and add it to [NOTICE](NOTICE).
+ApolloSubtitles uses whisper.cpp (MIT) and AutoSubs (MIT, bundled in the macOS
+app) for local transcription. Don't copy either project's source into this
+repository — they are invoked as external tools. If you add a dependency or
+borrow an algorithm, note its license and add it to [NOTICE](NOTICE).

@@ -244,10 +244,8 @@
         </li>
         <li class="step">
           <span class="step__num" aria-hidden="true">2</span>
-          <h3 class="step__title">清除隔离标记</h3>
-          <p class="step__body">当前版本尚未公证，首次打开会被拦截。先运行一次下面的命令，再打开应用：</p>
-          <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
-          <p class="step__fine">提示「未识别的开发者」？右键点击应用 → <strong>打开</strong> 也可以。</p>
+          <h3 class="step__title">打开应用</h3>
+          <p class="step__body">双击 <strong>ApolloSubtitles</strong>。发布版本已签名并通过 Apple 公证，可直接正常打开，无需终端命令或右键绕过。</p>
         </li>
         <li class="step">
           <span class="step__num" aria-hidden="true">3</span>
@@ -256,7 +254,7 @@
         </li>
       </ol>
       <p class="install__note">
-        语音转写使用本地 <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer">whisper.cpp</a>（<code class="inline">brew install whisper-cpp</code>，首次使用时自动下载模型），也可选用 <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a>，或者导入你自己的 SRT、VTT 或时间轴 JSON。
+        语音转写使用内置的 <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a> CLI 与 <code class="inline">ffmpeg</code>（首次使用时自动下载模型），无需额外安装；也支持 <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer">whisper.cpp</a>，或者导入你自己的 SRT、VTT 或时间轴 JSON。
       </p>
     </section>
 
@@ -299,8 +297,8 @@
             <div class="faq__panel" id="faq-panel-2" role="region" aria-labelledby="faq-trigger-2" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>不需要。转写时 ApolloSubtitles 优先使用本地的 <a class="faq__link" href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 whisper.cpp">whisper.cpp</a>，并在首次使用时自动下载模型。<a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 AutoSubs">AutoSubs</a> 是可选项，你也可以直接导入已有的时间轴 JSON 或任意 SRT/VTT。</p>
-                  <p class="faq__muted">用 <code class="inline">brew install whisper-cpp</code> 安装 whisper.cpp（或设置 WHISPER_BIN），也可以使用 AutoSubs，或导入自己的时间轴文件。</p>
+                  <p>不需要。macOS 应用已内置 <a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 AutoSubs">AutoSubs</a> CLI 与 <code class="inline">ffmpeg</code>，开箱即可转写，模型会在首次使用时自动下载。也支持本地安装的 <a class="faq__link" href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 whisper.cpp">whisper.cpp</a>，你也可以直接导入已有的时间轴 JSON 或任意 SRT/VTT。</p>
+                  <p class="faq__muted">应用内无需再安装其他组件。从源码运行时，可用 <code class="inline">brew install whisper-cpp</code> 安装 whisper.cpp（或设置 WHISPER_BIN）或安装 AutoSubs，或导入自己的时间轴文件。</p>
                 </div>
               </div>
             </div>
@@ -381,7 +379,7 @@
           </span>
           <div class="faq__body">
             <button class="faq__trigger" type="button" id="faq-trigger-6" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-6">
-              <span class="faq__question">为什么 macOS 提示应用「已损坏」？</span>
+              <span class="faq__question">需要清除 macOS 隔离标记吗？</span>
               <span class="faq__symbol" aria-hidden="true">
                 <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm0-9.902c-.61 0-.938-.34-.95-.961l-.163-6.387c-.012-.62.445-1.066 1.101-1.066.645 0 1.125.457 1.114 1.078l-.165 6.375c-.011.633-.351.96-.937.96Zm0 3.926c-.703 0-1.313-.563-1.313-1.254 0-.692.598-1.266 1.313-1.266s1.312.563 1.312 1.266c0 .703-.609 1.254-1.312 1.254Z"/></svg>
               </span>
@@ -389,9 +387,8 @@
             <div class="faq__panel" id="faq-panel-6" role="region" aria-labelledby="faq-trigger-6" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>它不是真的损坏——当前版本尚未公证，下载后被 macOS 隔离了。在终端里运行一次下面的命令，然后打开应用：</p>
-                  <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
-                  <p class="faq__muted">右键点击应用 → 打开也可以。</p>
+                  <p>不需要。发布版本使用 Developer ID 签名并通过 Apple 公证，DMG 可直接打开，应用双击即可启动，无需终端命令或右键绕过。</p>
+                  <p class="faq__muted">如果是从源码自行构建，本地构建只有临时签名，可能仍会被系统拦截。</p>
                 </div>
               </div>
             </div>
@@ -416,7 +413,7 @@
               <div class="faq__panel-inner">
                 <div class="faq__answer">
                   <p>免费。ApolloSubtitles 以 MIT 协议开源——无需账号、无需订阅、没有水印、不上传文件。你可以导入音频或视频、一对文稿，或者已有的字幕文件。</p>
-                  <p class="faq__muted">本地转写使用 MIT 协议的 whisper.cpp 与公开模型。可选的 AutoSubs 强制对齐权重采用 CC BY-NC 4.0 协议（非商用），不会被内置分发。</p>
+                  <p class="faq__muted">本地转写使用 MIT 协议的 AutoSubs 与 whisper.cpp 及公开模型。AutoSubs 的可选 MMS 强制对齐权重采用 CC BY-NC 4.0 协议（非商用），不会被内置分发。</p>
                 </div>
               </div>
             </div>

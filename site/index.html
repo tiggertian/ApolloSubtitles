@@ -244,10 +244,8 @@
         </li>
         <li class="step">
           <span class="step__num" aria-hidden="true">2</span>
-          <h3 class="step__title">Clear the quarantine flag</h3>
-          <p class="step__body">The build isn’t notarized yet, so first launch is blocked. Run this once, then open the app:</p>
-          <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
-          <p class="step__fine">“Unidentified developer”? Right-click the app → <strong>Open</strong> works too.</p>
+          <h3 class="step__title">Open it</h3>
+          <p class="step__body">Double-click <strong>ApolloSubtitles</strong>. Releases are signed and notarized by Apple, so it opens normally — no Terminal commands or right-click workarounds.</p>
         </li>
         <li class="step">
           <span class="step__num" aria-hidden="true">3</span>
@@ -256,7 +254,7 @@
         </li>
       </ol>
       <p class="install__note">
-        Transcription runs locally with <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer">whisper.cpp</a> (<code class="inline">brew install whisper-cpp</code>; models download on first use), with optional <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a> support — or bring your own SRT, VTT, or timings JSON.
+        Transcription runs locally with a bundled <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a> CLI and <code class="inline">ffmpeg</code> (models download on first use) — no separate install required — with optional <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer">whisper.cpp</a> support, or bring your own SRT, VTT, or timings JSON.
       </p>
     </section>
 
@@ -299,8 +297,8 @@
             <div class="faq__panel" id="faq-panel-2" role="region" aria-labelledby="faq-trigger-2" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>No. For transcription ApolloSubtitles prefers a local <a class="faq__link" href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer" aria-label="whisper.cpp on GitHub">whisper.cpp</a> install and downloads a model on first use. <a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="AutoSubs on GitHub">AutoSubs</a> is optional, and you can also feed it existing timings JSON or any SRT/VTT of the narration.</p>
-                  <p class="faq__muted">Install whisper.cpp with <code class="inline">brew install whisper-cpp</code> (or set WHISPER_BIN), use AutoSubs, or bring your own timings.</p>
+                  <p>No. The macOS app bundles the <a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="AutoSubs on GitHub">AutoSubs</a> CLI and <code class="inline">ffmpeg</code>, so transcription works out of the box; models download on first use. A local <a class="faq__link" href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer" aria-label="whisper.cpp on GitHub">whisper.cpp</a> install is also supported, and you can feed it existing timings JSON or any SRT/VTT of the narration.</p>
+                  <p class="faq__muted">Nothing else to install in the app. From source, install whisper.cpp with <code class="inline">brew install whisper-cpp</code> (or set WHISPER_BIN) or AutoSubs, or bring your own timings.</p>
                 </div>
               </div>
             </div>
@@ -381,7 +379,7 @@
           </span>
           <div class="faq__body">
             <button class="faq__trigger" type="button" id="faq-trigger-6" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-6">
-              <span class="faq__question">Why does macOS say ApolloSubtitles is damaged?</span>
+              <span class="faq__question">Do I need to clear a macOS quarantine flag?</span>
               <span class="faq__symbol" aria-hidden="true">
                 <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm0-9.902c-.61 0-.938-.34-.95-.961l-.163-6.387c-.012-.62.445-1.066 1.101-1.066.645 0 1.125.457 1.114 1.078l-.165 6.375c-.011.633-.351.96-.937.96Zm0 3.926c-.703 0-1.313-.563-1.313-1.254 0-.692.598-1.266 1.313-1.266s1.312.563 1.312 1.266c0 .703-.609 1.254-1.312 1.254Z"/></svg>
               </span>
@@ -389,9 +387,8 @@
             <div class="faq__panel" id="faq-panel-6" role="region" aria-labelledby="faq-trigger-6" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>It isn’t broken — the build isn’t notarized yet, so macOS quarantines the download. Run this once in Terminal, then open the app:</p>
-                  <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
-                  <p class="faq__muted">Right-click → Open works too.</p>
+                  <p>No. Release builds are Developer ID signed and notarized by Apple, so the DMG opens normally and the app launches with a double-click — no Terminal commands or right-click workarounds.</p>
+                  <p class="faq__muted">If you built the app yourself from source, local builds are only ad-hoc signed.</p>
                 </div>
               </div>
             </div>
@@ -416,7 +413,7 @@
               <div class="faq__panel-inner">
                 <div class="faq__answer">
                   <p>Yes. ApolloSubtitles is free and open source under the MIT license — no account, no subscription, no watermark, and no upload. Bring an audio or video file, a script pair, or existing subtitle files.</p>
-                  <p class="faq__muted">Local transcription uses MIT-licensed whisper.cpp with publicly available models. Optional AutoSubs forced-alignment weights are CC BY-NC 4.0 (non-commercial) and are never bundled.</p>
+                  <p class="faq__muted">Local transcription uses MIT-licensed AutoSubs and whisper.cpp with publicly available models. AutoSubs' optional MMS forced-alignment weights are CC BY-NC 4.0 (non-commercial) and are never bundled.</p>
                 </div>
               </div>
             </div>
