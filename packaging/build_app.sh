@@ -26,6 +26,19 @@ fi
 "$VENV/bin/python" -m pip install --upgrade pip >/dev/null
 "$VENV/bin/python" -m pip install -r "$ROOT/packaging/requirements-build.txt"
 
+# Build the typed workspace frontend into the Python package's static assets.
+if command -v npm >/dev/null 2>&1; then
+  if [ ! -d "$ROOT/node_modules" ] && [ -f "$ROOT/package-lock.json" ]; then
+    echo ">> installing workspace frontend dependencies"
+    (cd "$ROOT" && npm ci)
+  fi
+  echo ">> building workspace frontend"
+  (cd "$ROOT" && npm run build:workspace)
+elif [ ! -f "$ROOT/apollosubtitles/ui/static/workspace/index.html" ]; then
+  echo "error: npm is required to build the workspace frontend (or commit prebuilt assets)" >&2
+  exit 1
+fi
+
 rm -rf "$ROOT/build" "$ROOT/dist"
 "$VENV/bin/pyinstaller" "$ROOT/packaging/ApolloSubtitles.spec" \
   --distpath "$ROOT/dist" --workpath "$ROOT/build" --noconfirm

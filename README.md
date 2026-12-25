@@ -18,6 +18,10 @@ language or two — as SRT, WebVTT, or ASS files.
 - **Review built in.** A local desktop app plays the audio, highlights each
   cue, flags lines that are too fast or too long, and lets you tweak timing
   without leaving the window.
+- **Editable projects and automatic captions.** The project workspace saves a
+  portable `.apollo` document with caption tracks, media references, settings,
+  and styles. Media alone can be transcribed and segmented into editable
+  captions with undo/redo, autosave, diagnostics, and SRT/WebVTT/ASS export.
 - **Local-first and self-contained.** The macOS app bundles the AutoSubs CLI
   and `ffmpeg`, so transcription works with no separate install (models
   download once on first use) — no account, API key, or upload required.
@@ -243,7 +247,8 @@ look across platforms.
 
 ## The desktop app
 
-`apollosubtitles ui` opens a four-step workflow in a native window:
+`apollosubtitles ui` opens the classic four-step script workflow in a native
+window:
 
 1. **Source** — pick any audio or video. Don't have timings yet? Transcribe
    from the app with whisper.cpp (or AutoSubs): choose a model and language,
@@ -256,9 +261,26 @@ look across platforms.
 4. **Export** — choose SRT, WebVTT, ASS, or all of them, an output folder,
    write the files, and reveal them in your file manager.
 
-It's a local-only app: the server binds to `127.0.0.1`, state-changing requests
-need a per-session token, and the origin is checked. Useful flags:
-`--no-window` (headless), `--browser`, `--port N`, `--project DIR`.
+### Project workspace
+
+`apollosubtitles ui --workspace` (or the **Classic wizard** link in the
+workspace) opens the all-in-one project workspace at `/workspace`:
+
+- create a project from media, or open an existing `.apollo` file;
+- import SRT/VTT/ASS subtitles, add tracks, or generate captions locally from
+  media alone (transcription → deterministic caption segmenter → proposals);
+- preview media with an active-caption overlay, edit text and timing, split or
+  merge cues, nudge timings, and review flagged lines (over-limit, reading
+  speed, too-short, dangling, low confidence, regeneration conflicts);
+- undo/redo every semantic operation, with autosaved projects and history that
+  survive a server restart; external on-disk changes raise a conflict instead
+  of being overwritten;
+- export SRT, WebVTT, and ASS from the same project path used by the CLI.
+
+Every POST on the local server requires the per-session token and a same-origin
+`Origin` header; binding stays on `127.0.0.1`. Useful flags:
+`--no-window` (headless), `--browser`, `--workspace`, `--port N`,
+`--project DIR`.
 
 ## Project layout
 
@@ -276,10 +298,23 @@ apollosubtitles/
   text.py         tokenizer and line reader
   tools.py        reflow preview/apply with the verbatim guarantee
   errors.py       user-facing error type
-  ui/             local HTTP server, desktop launcher, static SPA
+  project/        .apollo project model, operations, undo history, atomic storage, export
+  captions/       transcript loading, deterministic segmentation, proposals/reconciliation
+  ui/             local HTTP server, desktop launcher, classic static SPA
+  ui/workspace/   typed Vite workspace frontend (separate state/commands/views)
+  ui/static/workspace/  built workspace assets shipped in the package
 site/             Vite landing page (GitHub Pages: actions/deploy-pages)
 tests/            unit and integration tests (fixtures generated at runtime)
 ```
+
+Build the workspace frontend after changing `apollosubtitles/ui/workspace/`:
+
+```bash
+npm ci
+npm run build:workspace
+```
+
+`packaging/build_app.sh` runs the same Vite build before PyInstaller.
 
 ## Packaging a macOS app
 

@@ -213,7 +213,6 @@ def export_files(result, primary_path, secondary_path, outdir, mode="all",
     if mode not in EXPORT_MODES:
         raise ScriptError("Unknown export mode: %s" % mode)
     formats = normalize_formats(formats)
-    os.makedirs(outdir, exist_ok=True)
 
     rows = result["cues"]
     for path, label in ((primary_path, "primary"), (secondary_path, "secondary")):
@@ -224,75 +223,16 @@ def export_files(result, primary_path, secondary_path, outdir, mode="all",
                     "The %s script no longer matches the alignment; re-run "
                     "alignment." % label)
 
-    cue_primary = [(c["start"], c["end"], c.get("primary") or "") for c in rows]
-    second_lines = [c.get("secondary") or "" for c in rows]
-    cue_secondary = [(c["start"], c["end"], text)
-                     for c, text in zip(rows, second_lines)]
-    has_secondary = bool(secondary_path) or any(second_lines)
-
-    if mode == "secondary" and not has_secondary:
-        raise ScriptError("There is no second-language script to export.")
-
-    if media_name and mode != "all":
-        if not media_path:
-            raise ScriptError("Choose the narration media to name the file after.")
-        stem = _stem(media_path, "subtitles")
-        targets = []
-        for fmt in formats:
-            target = os.path.join(
-                os.path.dirname(os.path.abspath(media_path)),
-                stem + "." + fmt)
-            writer = _WRITERS[fmt]
-            if mode == "bilingual":
-                writer(target, cue_primary, second=second_lines)
-            elif mode == "secondary":
-                writer(target, cue_secondary)
-            else:
-                writer(target, cue_primary)
-            targets.append(target)
-        return targets
-
-    files = []
-    if mode == "bilingual":
-        if not has_secondary:
-            raise ScriptError("There is no second-language script to export.")
-        for fmt in formats:
-            path = os.path.join(outdir, "bilingual." + fmt)
-            _WRITERS[fmt](path, cue_primary, second=second_lines)
-            files.append(path)
-        return files
-    if mode == "primary":
-        stem = _stem(primary_path, "primary")
-        for fmt in formats:
-            path = os.path.join(outdir, stem + "." + fmt)
-            _WRITERS[fmt](path, cue_primary)
-            files.append(path)
-        return files
-    if mode == "secondary":
-        stem = _stem(secondary_path, "secondary")
-        for fmt in formats:
-            path = os.path.join(outdir, stem + "." + fmt)
-            _WRITERS[fmt](path, cue_secondary)
-            files.append(path)
-        return files
-
-    primary_stem = _stem(primary_path, "primary")
-    secondary_stem = _stem(secondary_path, "secondary")
-    for fmt in formats:
-        writer = _WRITERS[fmt]
-        primary_out = os.path.join(outdir, primary_stem + "." + fmt)
-        writer(primary_out, cue_primary)
-        files.append(primary_out)
-        if has_secondary:
-            secondary_out = os.path.join(outdir, secondary_stem + "." + fmt)
-            writer(secondary_out, cue_secondary)
-            files.append(secondary_out)
-        bilingual_out = os.path.join(outdir, "bilingual." + fmt)
-        writer(bilingual_out, cue_primary,
-               second=second_lines if has_secondary else None)
-        files.append(bilingual_out)
-    report_out = os.path.join(outdir, "timing_report.csv")
-    write_report(report_out, cue_primary,
-                 second_lines if has_secondary else None)
-    files.append(report_out)
-    return files
+    # One export path: build a temporary project and export from the project.
+    from .project.convert import project_from_result
+    from .project.exporting import export_project
+    media = None
+    if media_path:
+        media = {"path": media_path}
+    project = project_from_result(
+        result, primary_path=primary_path, secondary_path=secondary_path,
+        media=media)
+    return export_project(
+        project, outdir, mode=mode, media_path=media_path,
+        media_name=media_name, formats=formats,
+        primary_path=primary_path, secondary_path=secondary_path)

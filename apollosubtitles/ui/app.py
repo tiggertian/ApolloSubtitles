@@ -81,12 +81,15 @@ def main(argv=None):
                         help="serve only; do not open a window")
     parser.add_argument("--browser", action="store_true",
                         help="open in the default browser, not an app window")
+    parser.add_argument("--workspace", action="store_true",
+                        help="open the new project workspace instead of the classic wizard")
     args = parser.parse_args(argv)
 
     state = AppState(project_dir=args.project)
     server = make_server(state, host=args.host, port=args.port)
     host, port = server.server_address[0], server.server_address[1]
-    url = "http://%s:%d/" % (host, port)
+    base = "http://%s:%d/" % (host, port)
+    url = base + ("workspace" if args.workspace else "")
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     from ..whisper import engine_info
@@ -94,11 +97,13 @@ def main(argv=None):
     if find_autosubs():
         engine = "AutoSubs found"
     elif info["binary"] and info["models"]:
-        engine = "whisper.cpp (%s)" % info["default"]["name"]
+        engine = "whisper.cpp (%s)" % (info["default"] or "local model")
     else:
         engine = "no transcriber found (install AutoSubs or whisper-cli)"
     print("ApolloSubtitles %s — %s" % (state.snapshot()["version"], engine))
     print("serving %s  (Ctrl+C to quit)" % url)
+    if not args.workspace:
+        print("project workspace: %sworkspace" % base)
 
     try:
         if args.no_window:

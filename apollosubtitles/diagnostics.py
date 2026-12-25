@@ -7,12 +7,17 @@ def cue_flags(primary, secondary, dur, opts, primary_cjk, secondary_cjk):
     """Non-fatal problems a reviewer should look at for one cue."""
     flags = []
 
-    if len(primary) > opts.max_primary:
+    primary_lines = primary.splitlines() or [primary]
+    longest = max(len(line) for line in primary_lines)
+    if longest > opts.max_primary:
         flags.append({"code": "over-limit", "track": "primary",
-                      "label": "%d chars" % len(primary)})
-    if secondary and len(secondary) > opts.max_secondary:
-        flags.append({"code": "over-limit", "track": "secondary",
-                      "label": "%d chars" % len(secondary)})
+                      "label": "%d chars" % longest})
+    if secondary:
+        secondary_lines = secondary.splitlines() or [secondary]
+        longest_secondary = max(len(line) for line in secondary_lines)
+        if longest_secondary > opts.max_secondary:
+            flags.append({"code": "over-limit", "track": "secondary",
+                          "label": "%d chars" % longest_secondary})
 
     if dur > 0:
         cps = display_chars(primary) / dur

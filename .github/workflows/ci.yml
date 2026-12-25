@@ -5,6 +5,21 @@ on:
   pull_request:
 
 jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build workspace frontend
+        run: npm run build:workspace
+      - name: Check built assets are current
+        run: git diff --exit-code -- apollosubtitles/ui/static/workspace
+
   test:
     runs-on: ubuntu-latest
     strategy:

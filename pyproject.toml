@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apollosubtitles"
-version = "0.5.0"
+version = "0.6.0"
 description = "Verbatim bilingual subtitles: align a hand-authored script to AutoSubs word timings and export Resolve-ready SRTs"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,5 +39,5 @@ apollosubtitles = "apollosubtitles.cli:main"
 include = ["apollosubtitles*"]
 
 [tool.setuptools.package-data]
-"apollosubtitles.ui" = ["static/*"]
+"apollosubtitles.ui" = ["static/*", "static/workspace/*", "static/workspace/assets/*"]
 "apollosubtitles" = ["resources/*"]

@@ -55,6 +55,19 @@ from ..pipeline import (EXPORT_MODES, Options, align_scripts, export_files,
 from ..timings import load
 from ..tools import preview, reflow
 from ..text import read_lines
+from ..captions import (
+    PRESETS, SegmentationOptions, load_transcript, segment_transcript,
+)
+from ..captions.segmenter import preset_names
+from ..project import (
+    ProjectConflictError, ProjectError, ProjectSession, execute, new_cue,
+    new_media, new_track, validate_project,
+)
+from ..project.convert import project_from_result, project_to_result
+from ..project.diagnostics import project_diagnostics
+from ..project.exporting import export_project
+from ..project.importers import import_subtitle_cues
+from ..project.media import probe_media
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga",
@@ -140,8 +153,11 @@ class Job:
         self.started = None
         self.env = None
         self.missing = None
+        self.result = None
+        self.error = None
+        self.on_done = None
 
-    def start(self, command, json_path, env=None, missing=None):
+    def start(self, command, json_path, env=None, missing=None, on_done=None):
         with self.lock:
             if self.running:
                 raise ScriptError("A transcription is already running.")
@@ -153,6 +169,9 @@ class Job:
             self.started = time.time()
             self.env = env
             self.missing = missing
+            self.result = None
+            self.error = None
+            self.on_done = on_done
         threading.Thread(target=self._run, args=(command,), daemon=True).start()
 
     def _append(self, line):
@@ -179,11 +198,22 @@ class Job:
             self._append("error: %s" % exc)
             code = 1
         finally:
+            result, error = None, None
+            if code == 0 and self.json_path and os.path.exists(self.json_path):
+                self._append("wrote %s" % self.json_path)
+                callback = self.on_done
+                if callback:
+                    try:
+                        result = callback(self.json_path)
+                    except Exception as exc:  # post-processing failure
+                        error = str(exc)
+                        code = 1
+                        self._append("error: %s" % error)
             with self.lock:
                 self.running = False
                 self.exit_code = code
-            if code == 0 and self.json_path and os.path.exists(self.json_path):
-                self._append("wrote %s" % self.json_path)
+                self.result = result
+                self.error = error
 
     def snapshot(self):
         with self.lock:
@@ -195,6 +225,8 @@ class Job:
                 "json_path": self.json_path,
                 "json_ready": bool(self.json_path and os.path.exists(self.json_path)),
                 "started": self.started,
+                "result": self.result,
+                "error": self.error,
             }
 
 
@@ -300,6 +332,10 @@ class AppState:
                        "formats": ["srt"]}
         self.result = None
         self.job = Job()
+        self.project_session = ProjectSession(autosave=True, autosave_delay=0.35)
+        self.project_job = Job()
+        self.project_transcript = None
+        self.project_proposals = None
         self.outdir = ""
         self.resolve_session = (resolve_session if resolve_session is not None
                                 else resolve.Session())
@@ -390,12 +426,55 @@ class AppState:
                 "last_send": self.last_send,
             }
 
+    def project_snapshot(self):
+        """Workspace snapshot: session + computed diagnostics + engine state."""
+        data = self.project_session.payload()
+        if data.get("project"):
+            data["view"] = project_diagnostics(data["project"])
+        data["engine"] = {
+            "autosubs": find_autosubs(),
+            "whisper": whisper.engine_info(),
+            "platform": sys.platform,
+        }
+        data["job"] = self.project_job.snapshot()
+        with self.lock:
+            transcript = self.project_transcript
+            proposals = self.project_proposals
+        data["transcript"] = ({
+            "path": transcript.get("path"),
+            "language": transcript.get("language"),
+            "provider": transcript.get("provider"),
+            "word_count": transcript.get("word_count"),
+            "model": transcript.get("model"),
+        } if isinstance(transcript, dict) else None)
+        data["proposal_count"] = len(proposals) if isinstance(proposals, list) else None
+        data["presets"] = list(preset_names())
+        data["segmentation_presets"] = list(PRESETS.keys())
+        return data
+
 
 def _safe_child(base, name):
     path = os.path.abspath(os.path.join(base, name))
     if path != base and not path.startswith(base + os.sep):
         return None
     return path
+
+
+def _default_project_transcript_path(media_path, project_path, fallback_dir):
+    """A cache path beside the project (output/cache, not project state)."""
+    if project_path:
+        base = os.path.dirname(os.path.abspath(project_path))
+        cache = os.path.join(base, ".apollo-cache")
+    else:
+        base = os.path.dirname(os.path.abspath(media_path))
+        cache = os.path.join(base, ".apollo-cache")
+    try:
+        os.makedirs(cache, exist_ok=True)
+    except OSError:
+        cache = os.path.join(fallback_dir, ".apollo-cache")
+        os.makedirs(cache, exist_ok=True)
+    stem = os.path.splitext(os.path.basename(media_path))[0] or "media"
+    return os.path.join(cache, stem + ".transcript.json")
 
 
 def _edited_timings_candidates(original, fallback_dir):
@@ -493,8 +572,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self._serve_index()
+            if path in ("/workspace", "/workspace/"):
+                return self._serve_workspace()
             if path.startswith("/static/"):
                 return self._serve_static(path[len("/static/"):])
+            if path == "/api/project":
+                return self._json(self.state.project_snapshot())
+            if path == "/api/project/job":
+                return self._json({"job": self.state.project_job.snapshot(),
+                                   "snapshot": self.state.project_snapshot()})
+            if path == "/api/project/media":
+                return self._serve_project_media()
             if path == "/api/state":
                 return self._json(self.state.snapshot())
             if path == "/api/health":
@@ -532,8 +620,23 @@ class Handler(BaseHTTPRequestHandler):
         html = html.replace("__APOLLOSUBTITLES_VERSION__", __version__)
         self._send_bytes(html.encode("utf-8"), ctype="text/html; charset=utf-8")
 
+    def _serve_workspace(self):
+        path = os.path.join(STATIC_DIR, "workspace", "index.html")
+        if not os.path.isfile(path):
+            return self._error(
+                "Workspace frontend is not built. Run `npm run build:workspace`.",
+                503)
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
+        html = html.replace("__APOLLOSUBTITLES_TOKEN__", self.state.token)
+        html = html.replace("__APOLLOSUBTITLES_VERSION__", __version__)
+        self._send_bytes(html.encode("utf-8"), ctype="text/html; charset=utf-8")
+
     def _serve_static(self, name):
-        if "/" in name or "\\" in name or name.startswith("."):
+        if not name or name.startswith(".") or "\\" in name:
+            return self._error("Not found", 404)
+        parts = name.split("/")
+        if any(part in ("", ".", "..") or part.startswith(".") for part in parts):
             return self._error("Not found", 404)
         path = _safe_child(STATIC_DIR, name)
         if not path or not os.path.isfile(path):
@@ -580,6 +683,10 @@ class Handler(BaseHTTPRequestHandler):
             if kind == "json" and ext != ".json":
                 continue
             if kind == "script" and ext not in (".txt", ".srt", ".vtt"):
+                continue
+            if kind == "project" and ext != ".apollo":
+                continue
+            if kind == "subtitle" and ext not in (".srt", ".vtt", ".ass", ".ssa"):
                 continue
             try:
                 size = os.path.getsize(full)
@@ -642,7 +749,16 @@ class Handler(BaseHTTPRequestHandler):
         path = self.state.paths.get("audio")
         if not path or not os.path.isfile(path):
             return self._error("No audio selected", 404)
+        return self._stream_file(path)
 
+    def _serve_project_media(self):
+        project = self.state.project_session.project
+        path = ((project or {}).get("media") or {}).get("path")
+        if not path or not os.path.isfile(path):
+            return self._error("No media selected in this project", 404)
+        return self._stream_file(path)
+
+    def _stream_file(self, path):
         size = os.path.getsize(path)
         ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
         start, end = 0, size - 1
@@ -707,6 +823,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._error("Forbidden", 403)
         try:
             data = self._read_json()
+            if path.startswith("/api/project/"):
+                return self._project_post(path, data)
+            if path.startswith("/api/project") and path != "/api/project":
+                return self._project_post(path, data)
             if path == "/api/state":
                 return self._update_state(data)
             if path == "/api/reflow":
@@ -730,15 +850,375 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/resolve/send":
                 return self._resolve_send(data)
             return self._error("Not found", 404)
-        except resolve.ResolveBusy as exc:
+        except (ProjectConflictError, resolve.ResolveBusy) as exc:
             return self._error(exc, 409)
-        except ScriptError as exc:
-            return self._error(exc, 400)
-        except ValueError as exc:
+        except (ScriptError, ValueError) as exc:
             return self._error(exc, 400)
         except Exception as exc:  # pragma: no cover - defensive
             self.log_error("POST %s failed: %r", path, exc)
             return self._error("Internal error: %s" % exc, 500)
+
+    # -------------------------------------------------------- project API
+    def _project_post(self, path, data):
+        if path in ("/api/project/new", "/api/project/new/"):
+            return self._project_new(data)
+        if path in ("/api/project/open", "/api/project/open/"):
+            return self._project_open(data)
+        if path in ("/api/project/save", "/api/project/save/"):
+            return self._project_save(data)
+        if path in ("/api/project/reload", "/api/project/reload/"):
+            return self._project_reload()
+        if path in ("/api/project/close", "/api/project/close/"):
+            self.state.project_session.close()
+            return self._json(self.state.project_snapshot())
+        if path in ("/api/project/operations", "/api/project/op",
+                    "/api/project/operations/"):
+            return self._project_operation(data)
+        if path in ("/api/project/undo", "/api/project/undo/"):
+            result = self.state.project_session.undo()
+            return self._json({**self.state.project_snapshot(),
+                               "undone": result["undone"]})
+        if path in ("/api/project/redo", "/api/project/redo/"):
+            result = self.state.project_session.redo()
+            return self._json({**self.state.project_snapshot(),
+                               "redone": result["redone"]})
+        if path in ("/api/project/tracks", "/api/project/tracks/"):
+            op = {"type": "add_track"}
+            for key in ("language", "role", "name", "style_id", "cues",
+                        "index"):
+                if key in data:
+                    op[key] = data[key]
+            result = self.state.project_session.apply(op, label="Add track")
+            return self._json({**self.state.project_snapshot(),
+                               "result": result["result"]})
+        if path in ("/api/project/import", "/api/project/import/"):
+            return self._project_import(data)
+        if path in ("/api/project/export", "/api/project/export/"):
+            return self._project_export(data)
+        if path in ("/api/project/transcribe", "/api/project/transcribe/"):
+            return self._project_transcribe(data)
+        if path in ("/api/project/proposals", "/api/project/proposals/"):
+            return self._project_proposals(data)
+        if path in ("/api/project/proposals/apply",
+                    "/api/project/proposals/apply/"):
+            return self._project_apply_proposals(data)
+        return self._error("Not found", 404)
+
+    def _project_new(self, data):
+        media_in = data.get("media")
+        if media_in is None:
+            media_in = data.get("media_path") or ""
+        if isinstance(media_in, dict):
+            media_path = str(media_in.get("path") or "").strip()
+        else:
+            media_path = str(media_in or "").strip()
+        media_doc = None
+        if media_path:
+            media_path = os.path.abspath(os.path.expanduser(media_path))
+            try:
+                media_doc = probe_media(media_path)
+            except FileNotFoundError as exc:
+                raise ScriptError(str(exc))
+        else:
+            media_doc = new_media("")
+        name = str(data.get("name") or "").strip()
+        if not name:
+            name = (os.path.splitext(os.path.basename(media_path))[0]
+                    if media_path else "Untitled")
+        self.state.project_session.new(name=name, media=media_doc)
+        with self.state.lock:
+            self.state.project_transcript = None
+            self.state.project_proposals = None
+        return self._json(self.state.project_snapshot())
+
+    def _project_open(self, data):
+        path = str(data.get("path") or "").strip()
+        if not path:
+            raise ScriptError("Choose an .apollo project file to open.")
+        path = os.path.abspath(os.path.expanduser(path))
+        self.state.project_session.open(path)
+        with self.state.lock:
+            self.state.project_transcript = None
+            self.state.project_proposals = None
+        return self._json(self.state.project_snapshot())
+
+    def _project_save(self, data):
+        path = str(data.get("path") or "").strip() or None
+        if path:
+            path = os.path.abspath(os.path.expanduser(path))
+        self.state.project_session.save(path)
+        return self._json(self.state.project_snapshot())
+
+    def _project_reload(self):
+        self.state.project_session.reload()
+        with self.state.lock:
+            self.state.project_proposals = None
+        return self._json(self.state.project_snapshot())
+
+    def _project_operation(self, data):
+        op = data.get("operation")
+        if op is None:
+            op = data.get("op")
+        if op is None and data.get("type"):
+            op = {k: v for k, v in data.items()
+                  if k not in ("label", "coalesce_key")}
+        if not isinstance(op, dict):
+            raise ScriptError("Provide an operation object.")
+        result = self.state.project_session.apply(
+            op, label=data.get("label"), coalesce_key=data.get("coalesce_key"))
+        return self._json({**self.state.project_snapshot(),
+                           "result": result["result"],
+                           "changed": result["changed"]})
+
+    def _project_import(self, data):
+        path = str(data.get("path") or "").strip()
+        if not path:
+            raise ScriptError("Choose an SRT, VTT or ASS file to import.")
+        path = os.path.abspath(os.path.expanduser(path))
+        cues, fmt = import_subtitle_cues(path)
+        project = self.state.project_session.require_project()
+        language = str(data.get("language") or "").strip()
+        if not language:
+            language = "zh" if is_cjk_script([c["text"] for c in cues]) else "en"
+        role = str(data.get("role") or "").strip()
+        if role not in ("primary", "secondary", "translation", "caption"):
+            existing = project.get("tracks") or []
+            if not existing:
+                role = "primary"
+            elif len(existing) == 1 and not any(
+                    t.get("role") == "secondary" for t in existing):
+                role = "secondary"
+            else:
+                role = "translation"
+        name = str(data.get("name") or os.path.basename(path))
+        result = self.state.project_session.apply({
+            "type": "add_track",
+            "language": language,
+            "role": role,
+            "name": name,
+            "cues": cues,
+        }, label="Import subtitles")
+        return self._json({**self.state.project_snapshot(),
+                           "result": result["result"],
+                           "imported": {"path": path, "format": fmt,
+                                        "cues": len(cues),
+                                        "language": language,
+                                        "role": role}})
+
+    def _project_export(self, data):
+        project = self.state.project_session.require_project()
+        formats = data.get("formats")
+        if isinstance(formats, str):
+            formats = normalize_formats(formats)
+        elif formats is None:
+            formats = ["srt"]
+        else:
+            formats = normalize_formats(formats)
+        mode = str(data.get("mode") or "project")
+        if mode not in tuple(EXPORT_MODES) + ("project",):
+            raise ScriptError("Unknown export mode: %s" % mode)
+        track_id = data.get("track_id")
+        if track_id is not None:
+            track_id = str(track_id)
+        outdir = str(data.get("outdir") or "").strip()
+        if not outdir:
+            if self.state.project_session.path:
+                outdir = os.path.dirname(self.state.project_session.path)
+            else:
+                media_path = ((project.get("media") or {}).get("path") or "")
+                outdir = os.path.dirname(media_path) if media_path else os.getcwd()
+        outdir = os.path.abspath(os.path.expanduser(outdir))
+        media_path = (project.get("media") or {}).get("path") or None
+        meta = project.get("metadata") or {}
+        include_report = data.get("include_report")
+        if include_report is None:
+            include_report = mode != "project"
+        files = export_project(
+            project, outdir, mode=mode, media_path=media_path,
+            media_name=bool(data.get("media_name")), formats=formats,
+            primary_path=data.get("primary_path") or meta.get("primary_path"),
+            secondary_path=data.get("secondary_path") or meta.get("secondary_path"),
+            track_id=track_id, include_report=bool(include_report),
+            stem=project.get("name"))
+        return self._json({**self.state.project_snapshot(),
+                           "files": files, "outdir": outdir,
+                           "formats": formats})
+
+    def _project_transcribe(self, data):
+        project = self.state.project_session.require_project()
+        audio = str((project.get("media") or {}).get("path") or "").strip()
+        if not audio or not os.path.isfile(audio):
+            raise ScriptError("Choose media in this project first.")
+        settings = project.get("settings") or {}
+        trans = settings.get("transcription") or {}
+        engine = str(data.get("engine") or trans.get("engine") or "auto").lower()
+        if engine not in ("auto", "autosubs", "whisper"):
+            raise ScriptError("Unknown transcription engine: %s" % engine)
+        model = str(data.get("model") or trans.get("model")
+                    or "large-v3-turbo").strip()
+        lang = str(data.get("lang") if "lang" in data else
+                   trans.get("language") or "").strip()
+        if lang and not LANG_RE.match(lang):
+            raise ScriptError("Invalid language code: %s" % lang)
+        forced = data.get("forced_alignment", True)
+        requested_path = str(data.get("transcript_path")
+                             or data.get("json") or "").strip()
+        if requested_path:
+            json_path = os.path.abspath(os.path.expanduser(requested_path))
+            os.makedirs(os.path.dirname(json_path) or ".", exist_ok=True)
+        else:
+            json_path = _default_project_transcript_path(
+                audio, self.state.project_session.path, self.state.audio_dir)
+        force = bool(data.get("force"))
+        if not force and os.path.isfile(json_path) \
+                and os.path.getsize(json_path) > 0 \
+                and os.path.getmtime(json_path) >= os.path.getmtime(audio):
+            snap = self.state.project_snapshot()
+            snap["job"] = {
+                **self.state.project_job.snapshot(),
+                "running": False, "exit_code": 0,
+                "json_path": json_path, "json_ready": True,
+                "lines": ["reusing transcript %s" % json_path],
+                "reused": True,
+            }
+            snap["transcript_path"] = json_path
+            return self._json(snap)
+
+        autosubs = find_autosubs()
+        whis = whisper.find_whisper()
+        use_whisper = False
+        if engine == "whisper":
+            use_whisper = True
+        elif engine == "autosubs":
+            use_whisper = False
+        else:
+            use_whisper = bool(whis) and bool(whisper.find_models())
+        if not use_whisper:
+            if not autosubs:
+                if whis:
+                    use_whisper = True
+                elif engine == "autosubs":
+                    raise ScriptError(
+                        "AutoSubs was not found. Install AutoSubs or choose the "
+                        "Whisper.cpp engine.")
+                else:
+                    raise ScriptError(
+                        "No transcription engine found. Install whisper.cpp "
+                        "(e.g. `brew install whisper-cpp`), run "
+                        "`apollosubtitles models download`, or install AutoSubs.")
+        if use_whisper:
+            cmd, _wav, _picked = whisper.build_job(
+                audio, json_path, self.state.audio_dir,
+                model_name=model, language=lang)
+            if os.path.exists(json_path):
+                try:
+                    os.remove(json_path)
+                except OSError:
+                    pass
+            self.state.project_job.start(
+                cmd, json_path, env=dict(os.environ),
+                missing="%s not found; install whisper.cpp or set WHISPER_BIN"
+                        % (whis or "whisper-cli"))
+        else:
+            if not MODEL_RE.match(model):
+                raise ScriptError("Invalid model name: %s" % model)
+            cmd = [autosubs_command(), audio, "-m", model, "-f", "json",
+                   "-o", json_path]
+            if lang:
+                cmd += ["-l", lang]
+            if forced:
+                cmd.append("--forced-alignment")
+            self.state.project_job.start(cmd, json_path)
+        with self.state.lock:
+            self.state.project_transcript = None
+            self.state.project_proposals = None
+        snap = self.state.project_snapshot()
+        snap["transcript_path"] = json_path
+        return self._json(snap)
+
+    def _project_proposals(self, data):
+        project = self.state.project_session.require_project()
+        path = str(data.get("transcript_path") or data.get("json") or "").strip()
+        if path:
+            path = os.path.abspath(os.path.expanduser(path))
+        else:
+            with self.state.lock:
+                current = self.state.project_transcript
+            if isinstance(current, dict) and current.get("path"):
+                path = current["path"]
+            else:
+                job = self.state.project_job.snapshot()
+                if job.get("json_path") and os.path.isfile(job["json_path"]):
+                    path = job["json_path"]
+        if not path:
+            raise ScriptError("Transcribe the media or choose a transcript first.")
+        language = data.get("language")
+        if not language and isinstance(project.get("settings"), dict):
+            language = (project["settings"].get("transcription") or {}).get("language")
+        transcript = load_transcript(path, language=language or None)
+        duration_ms = (project.get("media") or {}).get("duration_ms")
+        if duration_ms:
+            transcript["duration_ms"] = duration_ms
+        overrides = data.get("options") if isinstance(data.get("options"), dict) else None
+        try:
+            opts = SegmentationOptions.from_settings(
+                project.get("settings"), preset=data.get("preset"),
+                overrides=overrides)
+        except TypeError as exc:
+            raise ScriptError("Invalid segmentation option: %s" % exc)
+        result = segment_transcript(transcript, opts)
+        with self.state.lock:
+            self.state.project_transcript = transcript
+            self.state.project_proposals = result["proposals"]
+        snap = self.state.project_snapshot()
+        return self._json({**snap,
+                           "proposals": result["proposals"],
+                           "issues": result["issues"],
+                           "segmentation": result})
+
+    def _project_apply_proposals(self, data):
+        project = self.state.project_session.require_project()
+        proposals = data.get("proposals")
+        if proposals is None:
+            with self.state.lock:
+                proposals = self.state.project_proposals
+        if not isinstance(proposals, list) or not proposals:
+            raise ScriptError("Generate caption proposals before applying them.")
+        track_id = data.get("track_id")
+        create_track = False
+        tracks = project.get("tracks") or []
+        if track_id is None:
+            if not tracks:
+                create_track = True
+                track_id = None
+            else:
+                primary = next((t for t in tracks if t.get("role") == "primary"),
+                               tracks[0])
+                track_id = primary["id"]
+        elif not any(t.get("id") == track_id for t in tracks):
+            create_track = True
+        language = str(data.get("language") or "").strip()
+        role = str(data.get("role") or "primary").strip()
+        if not language:
+            with self.state.lock:
+                transcript = self.state.project_transcript
+            language = (transcript or {}).get("language") or "en"
+        if not LANG_RE.match(language):
+            language = "en"
+        op = {
+            "type": "apply_proposals",
+            "track_id": track_id,
+            "create_track": create_track,
+            "language": language,
+            "role": role if role in ("primary", "secondary", "translation",
+                                     "caption") else "primary",
+            "proposals": proposals,
+            "range": data.get("range"),
+            "source": data.get("source") or "transcription",
+        }
+        result = self.state.project_session.apply(op, label="Apply captions")
+        return self._json({**self.state.project_snapshot(),
+                           "result": result["result"]})
 
     def _update_state(self, data):
         updates = {}
@@ -1035,73 +1515,104 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"path": out_path, "state": self.state.snapshot()})
 
     def _cue_edit(self, data):
+        """Legacy /api/cue adapter over the shared project operations."""
         try:
             num = int(data.get("n"))
         except (TypeError, ValueError):
             raise ScriptError("Which cue? Provide its number.")
 
-        has_text = ("primary" in data) or ("secondary" in data)
-        has_time = ("start" in data) or ("end" in data)
-
         with self.state.lock:
             result = self.state.result
             if not result or not result.get("cues"):
                 raise ScriptError("Run the alignment first.")
-            cues = result["cues"]
-            index = next((i for i, c in enumerate(cues)
+            index = next((i for i, c in enumerate(result["cues"])
                           if c.get("n") == num), None)
             if index is None:
                 raise ScriptError("Unknown cue %s." % num)
-            cue = cues[index]
+            row = result["cues"][index]
+            paths = dict(self.state.paths)
+            project = project_from_result(
+                result, paths.get("primary"), paths.get("secondary"),
+                media={"path": paths.get("audio") or ""})
+            primary = next((t for t in project["tracks"]
+                            if t["role"] == "primary"), None)
+            secondary = next((t for t in project["tracks"]
+                              if t["role"] == "secondary"), None)
+            if secondary is None and "secondary" in data and \
+                    str(data.get("secondary") or "").strip():
+                summary = result.get("summary") or {}
+                scues = []
+                for item in result["cues"]:
+                    scues.append(new_cue(
+                        int(round(float(item["start"]) * 1000)),
+                        int(round(float(item["end"]) * 1000)),
+                        item.get("secondary") or "", provenance="script"))
+                execute(project, {
+                    "type": "add_track",
+                    "language": "zh" if summary.get("secondary_cjk") else "en",
+                    "role": "secondary", "name": "Secondary", "cues": scues,
+                })
+                secondary = next(t for t in project["tracks"]
+                                 if t["role"] == "secondary")
 
-            if has_time:
+            if "start" in data or "end" in data:
                 try:
-                    start = float(data.get("start", cue["start"]))
-                    end = float(data.get("end", cue["end"]))
+                    start = float(data.get("start", row["start"]))
+                    end = float(data.get("end", row["end"]))
                 except (TypeError, ValueError):
                     raise ScriptError("Cue in/out times must be numbers.")
-            else:
-                start, end = cue["start"], cue["end"]
-            if start < 0 or end <= start:
-                raise ScriptError("A cue's end must be after its start (start ≥ 0).")
-
+                if start < 0 or end <= start:
+                    raise ScriptError(
+                        "A cue's end must be after its start (start ≥ 0).")
+                timing_patch = {
+                    "start_ms": int(round(start * 1000)),
+                    "end_ms": int(round(end * 1000)),
+                }
+                targets = [primary] + ([secondary] if secondary else [])
+                for track in targets:
+                    execute(project, {
+                        "type": "update_cue", "track_id": track["id"],
+                        "cue_id": track["cues"][index]["id"],
+                        "patch": timing_patch,
+                    })
             if "primary" in data:
                 text = str(data.get("primary") or "").strip()
-                if not text and cue.get("primary"):
+                if not text and row.get("primary"):
                     raise ScriptError("Cue text cannot be empty.")
-                cue["primary"] = text
+                execute(project, {
+                    "type": "update_cue", "track_id": primary["id"],
+                    "cue_id": primary["cues"][index]["id"],
+                    "patch": {"text": text},
+                })
             if "secondary" in data:
-                cue["secondary"] = str(data.get("secondary") or "").strip()
-
-            summary = result.get("summary") or {}
-            opts = Options.from_dict(result.get("options") or {})
-            primary_cjk = bool(summary.get("primary_cjk"))
-            secondary_cjk = bool(summary.get("secondary_cjk"))
-
-            cue["start"] = round(start, 3)
-            cue["end"] = round(end, 3)
-            dur = cue["end"] - cue["start"]
-            cue["dur"] = round(dur, 3)
-            cue["cps"] = (round(display_chars(cue["primary"]) / dur, 1)
-                          if dur > 0 else None)
-            cue["flags"] = cue_flags(cue["primary"], cue["secondary"], dur,
-                                     opts, primary_cjk, secondary_cjk)
-            nxt = cues[index + 1] if index + 1 < len(cues) else None
-            cue["gap_after"] = (round(nxt["start"] - cue["end"], 3)
-                                if nxt else None)
-            if index > 0:
-                prev = cues[index - 1]
-                prev["gap_after"] = round(cue["start"] - prev["end"], 3)
-
-            summary["first"] = round(min(c["start"] for c in cues), 3)
-            summary["last"] = round(max(c["end"] for c in cues), 3)
-            counts, flicker, warnings = summarize(cues, summary, opts)
-            summary["counts"] = counts
-            summary["flicker_risks"] = flicker
-            summary["warnings"] = warnings
-            result["summary"] = summary
+                text = str(data.get("secondary") or "").strip()
+                if secondary is not None:
+                    execute(project, {
+                        "type": "update_cue",
+                        "track_id": secondary["id"],
+                        "cue_id": secondary["cues"][index]["id"],
+                        "patch": {"text": text},
+                    })
+            new_result = project_to_result(project)
+            new_result["summary"].update({
+                "script_tokens": (result.get("summary") or {}).get(
+                    "script_tokens", 0),
+                "transcript_tokens": (result.get("summary") or {}).get(
+                    "transcript_tokens", 0),
+                "matched": (result.get("summary") or {}).get("matched", 0),
+                "match_pct": (result.get("summary") or {}).get(
+                    "match_pct", 100.0),
+                "transcript_kind": (result.get("summary") or {}).get(
+                    "transcript_kind", "project"),
+                "pauses_bridged": (result.get("summary") or {}).get(
+                    "pauses_bridged", 0),
+            })
+            new_result["timings_path"] = result.get("timings_path")
+            new_result["primary_path"] = result.get("primary_path")
+            new_result["secondary_path"] = result.get("secondary_path")
+            self.state.result = new_result
             snapshot = self.state.snapshot()
-        return self._json({"result": result, "state": snapshot})
+        return self._json({"result": new_result, "state": snapshot})
 
     def _resolve_import_audio(self, data):
         tracks = data.get("audio_tracks")

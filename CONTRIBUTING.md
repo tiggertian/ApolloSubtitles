@@ -41,9 +41,17 @@ apollosubtitles ui --no-window
 - `apollosubtitles/align.py` — sequence alignment; the heart of the timing.
 - `apollosubtitles/rebreak.py` and `apollosubtitles/langs.py` — re-flow, including CJK
   rules. Changes here are the easiest to get subtly wrong; add tests.
-- `apollosubtitles/ui/` — local server (`server.py`), launcher (`app.py`), and the
-  no-build SPA in `static/`.
-- `tests/` — unit tests plus a live-server integration test.
+- `apollosubtitles/project/` — `.apollo` document model, validated invertible
+  operations, undo history, atomic persistence, migrations, diagnostics, and the
+  single export path (the CLI/classic UI convert alignment results to projects).
+- `apollosubtitles/captions/` — source transcript loading, deterministic
+  segmentation presets, caption proposals, and non-destructive reconciliation
+  that preserves manually edited cues.
+- `apollosubtitles/ui/` — local server (`server.py`), launcher (`app.py`), the
+  classic no-build SPA in `static/`, and the typed Vite workspace source in
+  `workspace/` (build with `npm run build:workspace`; built assets live in
+  `static/workspace/` and are checked in).
+- `tests/` — unit tests plus live-server integration tests.
 
 ## Tests
 

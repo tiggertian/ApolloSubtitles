@@ -10,9 +10,13 @@ venv/
 .cache/
 .pytest_cache/
 
-# Site (Vite)
+# Site and workspace (Vite)
 node_modules/
 .vite/
+
+# Apollo project caches and recovery copies
+.apollo-cache/
+.apollo-backups/
 
 # OS
 .DS_Store

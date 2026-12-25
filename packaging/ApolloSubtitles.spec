@@ -62,8 +62,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "ApolloSubtitles",
         "CFBundleDisplayName": "ApolloSubtitles",
-        "CFBundleShortVersionString": "0.5.0",
-        "CFBundleVersion": "0.5.0",
+        "CFBundleShortVersionString": "0.6.0",
+        "CFBundleVersion": "0.6.0",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "MIT License",
