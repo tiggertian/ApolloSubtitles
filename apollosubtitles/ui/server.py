@@ -1,4 +1,4 @@
-"""Local HTTP server for the Script2Subs desktop UI.
+"""Local HTTP server for the ApolloSubtitles desktop UI.
 
 Exposes a small JSON API on 127.0.0.1:
 
@@ -23,7 +23,7 @@ Exposes a small JSON API on 127.0.0.1:
     POST /api/render/cancel   stop the audio-render job
     POST /api/resolve/send    place the aligned captions on the timeline
 
-Every POST needs the per-session token in `X-Script2Subs-Token`. Requests
+Every POST needs the per-session token in `X-ApolloSubtitles-Token`. Requests
 carrying a foreign `Origin` are rejected.
 """
 
@@ -51,14 +51,16 @@ from ..diagnostics import cue_flags, summarize
 from ..errors import ScriptError
 from ..langs import display_chars, is_cjk_script
 from ..pipeline import (EXPORT_MODES, Options, align_scripts, export_files,
-                        read_pair)
+                        normalize_formats, read_pair)
 from ..timings import load
 from ..tools import preview, reflow
 from ..text import read_lines
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".aif", ".aiff"}
-VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
+AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga",
+             ".opus", ".aif", ".aiff", ".wma", ".m4b"}
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".mts",
+             ".m2ts", ".ts", ".flv", ".wmv", ".mpg", ".mpeg", ".3gp"}
 MEDIA_EXT = AUDIO_EXT | VIDEO_EXT
 MODEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 LANG_RE = re.compile(r"^[A-Za-z][A-Za-z-]{0,11}$")
@@ -118,7 +120,7 @@ def _sibling_timings(media_path):
     if not media_path:
         return ""
     stem = os.path.splitext(media_path)[0]
-    for suffix in (".json", ".edited.json", ".srt"):
+    for suffix in (".json", ".edited.json", ".srt", ".vtt"):
         candidate = stem + suffix
         if os.path.isfile(candidate):
             return os.path.abspath(candidate)
@@ -294,7 +296,8 @@ class AppState:
         self.token = secrets.token_urlsafe(24)
         self.paths = {"audio": "", "timings": "", "primary": "", "secondary": ""}
         self.options = Options()
-        self.export = {"mode": "all", "media_name": True}
+        self.export = {"mode": "all", "media_name": True,
+                       "formats": ["srt"]}
         self.result = None
         self.job = Job()
         self.outdir = ""
@@ -307,7 +310,7 @@ class AppState:
             "library": resolve.find_library(), "error": None, "checked": False,
         }
         self.render_job = RenderJob(on_done=self._after_render)
-        self.audio_dir = tempfile.mkdtemp(prefix="script2subs-audio-")
+        self.audio_dir = tempfile.mkdtemp(prefix="apollosubtitles-audio-")
         self.audio_source = None
         self.last_send = None
         if project_dir:
@@ -430,7 +433,7 @@ def _reveal(path):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Script2Subs/" + __version__
+    server_version = "ApolloSubtitles/" + __version__
     protocol_version = "HTTP/1.1"
     state = None  # set by make_server
 
@@ -480,7 +483,7 @@ class Handler(BaseHTTPRequestHandler):
             host = self.headers.get("Host", "")
             if parsed.netloc != host or parsed.scheme not in ("http", "https"):
                 return False
-        token = self.headers.get("X-Script2Subs-Token", "")
+        token = self.headers.get("X-ApolloSubtitles-Token", "")
         return secrets.compare_digest(token, self.state.token)
 
     # ------------------------------------------------------------------- GET
@@ -525,8 +528,8 @@ class Handler(BaseHTTPRequestHandler):
         path = os.path.join(STATIC_DIR, "index.html")
         with open(path, encoding="utf-8") as f:
             html = f.read()
-        html = html.replace("__SCRIPT2SUBS_TOKEN__", self.state.token)
-        html = html.replace("__SCRIPT2SUBS_VERSION__", __version__)
+        html = html.replace("__APOLLOSUBTITLES_TOKEN__", self.state.token)
+        html = html.replace("__APOLLOSUBTITLES_VERSION__", __version__)
         self._send_bytes(html.encode("utf-8"), ctype="text/html; charset=utf-8")
 
     def _serve_static(self, name):
@@ -777,6 +780,9 @@ class Handler(BaseHTTPRequestHandler):
                 export_update["mode"] = mode
             if "media_name" in incoming_export:
                 export_update["media_name"] = bool(incoming_export["media_name"])
+            if "formats" in incoming_export:
+                export_update["formats"] = normalize_formats(
+                    incoming_export["formats"])
 
         with self.state.lock:
             if updates:
@@ -879,8 +885,8 @@ class Handler(BaseHTTPRequestHandler):
             use_whisper = True
         elif engine == "autosubs":
             use_whisper = False
-        else:  # auto: prefer AutoSubs, fall back to a local whisper.cpp setup
-            use_whisper = not autosubs and bool(whis) and bool(whisper.find_models())
+        else:  # auto: prefer local whisper.cpp, fall back to AutoSubs
+            use_whisper = bool(whis) and bool(whisper.find_models())
 
         if use_whisper:
             cmd, _wav, picked = whisper.build_job(
@@ -904,9 +910,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ScriptError("Invalid model name: %s" % model)
             if not autosubs and not (whis and whisper.find_models()):
                 raise ScriptError(
-                    "No transcription engine found. Install AutoSubs, or "
-                    "install whisper.cpp with a ggml model (or set "
-                    "WHISPER_BIN and WHISPER_MODEL).")
+                    "No transcription engine found. Install whisper.cpp "
+                    "(e.g. `brew install whisper-cpp`), run "
+                    "`apollosubtitles models download`, or install AutoSubs.")
             if not autosubs:
                 cmd, _wav, picked = whisper.build_job(
                     audio, json_path, self.state.audio_dir,
@@ -941,6 +947,8 @@ class Handler(BaseHTTPRequestHandler):
             export_opts["mode"] = data["mode"]
         if "media_name" in data:
             export_opts["media_name"] = bool(data["media_name"])
+        if "formats" in data:
+            export_opts["formats"] = normalize_formats(data["formats"])
         mode = export_opts.get("mode") or "all"
         if mode not in EXPORT_MODES:
             raise ScriptError("Unknown export mode: %s" % mode)
@@ -953,7 +961,7 @@ class Handler(BaseHTTPRequestHandler):
         files = export_files(
             result, paths["primary"], paths["secondary"], outdir, mode=mode,
             media_path=paths["audio"] if media_name else None,
-            media_name=media_name)
+            media_name=media_name, formats=export_opts.get("formats"))
         with self.state.lock:
             self.state.outdir = outdir
             self.state.export.update(export_opts)

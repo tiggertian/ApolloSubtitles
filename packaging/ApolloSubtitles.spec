@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec: build Script2Subs.app (GUI) that doubles as a CLI.
+"""PyInstaller spec: build ApolloSubtitles.app (GUI) that doubles as a CLI.
 
 Run via packaging/build_app.sh, which supplies the interpreter and paths.
 """
@@ -7,16 +7,16 @@ Run via packaging/build_app.sh, which supplies the interpreter and paths.
 import os
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
-STATIC = os.path.join(ROOT, "script2subs", "ui", "static")
-RESOURCES = os.path.join(ROOT, "script2subs", "resources")
+STATIC = os.path.join(ROOT, "apollosubtitles", "ui", "static")
+RESOURCES = os.path.join(ROOT, "apollosubtitles", "resources")
 
 a = Analysis(
     [os.path.join(SPECPATH, "entry.py")],
     pathex=[ROOT],
     binaries=[],
     datas=[
-        (STATIC, os.path.join("script2subs", "ui", "static")),
-        (RESOURCES, os.path.join("script2subs", "resources")),
+        (STATIC, os.path.join("apollosubtitles", "ui", "static")),
+        (RESOURCES, os.path.join("apollosubtitles", "resources")),
     ],
     hiddenimports=[
         "webview.platforms.cocoa",
@@ -35,7 +35,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="Script2Subs",
+    name="ApolloSubtitles",
     debug=False,
     strip=False,
     upx=False,
@@ -51,19 +51,19 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=False,
-    name="Script2Subs",
+    name="ApolloSubtitles",
 )
 
 app = BUNDLE(
     coll,
-    name="Script2Subs.app",
+    name="ApolloSubtitles.app",
     icon=None,
-    bundle_identifier="app.script2subs.Script2Subs",
+    bundle_identifier="app.apollosubtitles.ApolloSubtitles",
     info_plist={
-        "CFBundleName": "Script2Subs",
-        "CFBundleDisplayName": "Script2Subs",
-        "CFBundleShortVersionString": "0.3.1",
-        "CFBundleVersion": "0.3.1",
+        "CFBundleName": "ApolloSubtitles",
+        "CFBundleDisplayName": "ApolloSubtitles",
+        "CFBundleShortVersionString": "0.4.0",
+        "CFBundleVersion": "0.4.0",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "MIT License",

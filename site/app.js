@@ -1,9 +1,9 @@
-// Script2Subs landing page behaviour: download resolution, header state,
+// ApolloSubtitles landing page behaviour: download resolution, header state,
 // scroll reveals, and the FAQ accordion.
 (function () {
   "use strict";
 
-  var REPO = "tiggertian/script2subs";
+  var REPO = "tiggertian/apollosubtitles";
   var root = document.documentElement;
   var IS_ZH = /^zh/i.test(root.lang || "");
 

@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Script2Subs — 逐字字幕，精准对齐你的声音</title>
-  <meta name="description" content="写好文稿，录好旁白，Script2Subs 借助 AutoSubs 把你的原话逐字对齐到音频。支持双语、中文断行，可直接导出达芬奇 Resolve 可用的 SRT。macOS 免费开源。">
-  <meta property="og:title" content="Script2Subs — 逐字字幕，精准对齐你的声音">
-  <meta property="og:description" content="双语逐字字幕，通过 AutoSubs 对齐你的旁白。为 macOS 打造，可直接导入 DaVinci Resolve 的 SRT。">
+  <title>ApolloSubtitles — 逐字字幕，精准对齐你的声音</title>
+  <meta name="description" content="免费开源的本地字幕工具。ApolloSubtitles 借助 whisper.cpp 在本地转写任意音视频，把你的文稿逐字对齐到声音，并导出 SRT、WebVTT 或 ASS——支持双语与中文断行。">
+  <meta property="og:title" content="ApolloSubtitles — 免费开源的逐字字幕工具">
+  <meta property="og:description" content="本地 whisper.cpp 转写、逐字文稿对齐、双语与中文断行，导出 SRT、WebVTT 或 ASS。免费开源。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#fff0df" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="alternate" hreflang="en" href="https://tiggertian.github.io/script2subs/">
-  <link rel="alternate" hreflang="zh-Hans" href="https://tiggertian.github.io/script2subs/zh/">
+  <link rel="alternate" hreflang="en" href="https://tiggertian.github.io/apollosubtitles/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://tiggertian.github.io/apollosubtitles/zh/">
   <link rel="stylesheet" href="../tokens.css">
   <link rel="stylesheet" href="../style.css">
   <script>document.documentElement.classList.add("js", "is-loading");</script>
@@ -21,7 +21,7 @@
   <a class="skip-link" href="#top">跳转到正文</a>
 
   <!-- @include header
-    brand-aria="Script2Subs 首页"
+    brand-aria="ApolloSubtitles 首页"
     nav-aria="主导航"
     nav-features="功能"
     nav-install="安装"
@@ -45,7 +45,7 @@
       </h1>
 
       <div class="hero__actions reveal" style="--reveal-delay: 120ms">
-        <a class="btn btn--primary" data-download href="https://github.com/tiggertian/script2subs/releases/latest">
+        <a class="btn btn--primary" data-download href="https://github.com/tiggertian/apollosubtitles/releases/latest">
           <span class="btn__icon btn__icon--lead" aria-hidden="true">
             <svg viewBox="0 0 24 24" class="btn__apple">
               <path d="M19.37 7.648c-.114.088-2.11 1.213-2.11 3.715 0 2.894 2.54 3.918 2.616 3.944-.011.062-.403 1.402-1.34 2.767-.834 1.201-1.706 2.4-3.032 2.4s-1.667-.77-3.198-.77c-1.492 0-2.022.796-3.235.796-1.214 0-2.06-1.112-3.033-2.477C4.911 16.42 4 13.93 4 11.566c0-3.791 2.465-5.802 4.891-5.802 1.29 0 2.364.847 3.173.847.77 0 1.972-.897 3.438-.897.556 0 2.553.05 3.867 1.934Zm-4.564-3.54c.607-.719 1.036-1.718 1.036-2.716 0-.138-.012-.279-.037-.392-.987.037-2.161.657-2.87 1.478-.555.632-1.074 1.63-1.074 2.643 0 .152.026.304.037.353.063.011.164.025.266.025.885 0 1.998-.593 2.642-1.39Z"/>
@@ -59,7 +59,7 @@
           </span>
         </a>
 
-        <a class="btn btn--secondary" href="https://github.com/tiggertian/script2subs" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn--secondary" href="https://github.com/tiggertian/apollosubtitles" target="_blank" rel="noopener noreferrer">
           <svg class="btn__glyph" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
           </svg>
@@ -210,7 +210,7 @@
             <rect class="icon-cut fi-sub" x="10.6" y="13.6" width="6.8" height="1.7" rx="0.85"/>
             <rect class="icon-cut fi-sub" x="10.6" y="16.4" width="4.4" height="1.7" rx="0.85"/>
           </svg>
-          <h3 class="feature__title">Resolve 就绪<br>直接导出</h3>
+          <h3 class="feature__title">SRT、VTT<br>与 ASS</h3>
         </article>
 
         <article class="feature reveal" style="--reveal-delay: 360ms">
@@ -240,13 +240,13 @@
         <li class="step">
           <span class="step__num" aria-hidden="true">1</span>
           <h3 class="step__title">下载并拖入</h3>
-          <p class="step__body">从 Releases 下载最新 DMG，打开后把 <strong>Script2Subs</strong> 拖进「应用程序」文件夹。</p>
+          <p class="step__body">从 Releases 下载最新 DMG，打开后把 <strong>ApolloSubtitles</strong> 拖进「应用程序」文件夹。</p>
         </li>
         <li class="step">
           <span class="step__num" aria-hidden="true">2</span>
           <h3 class="step__title">清除隔离标记</h3>
           <p class="step__body">当前版本尚未公证，首次打开会被拦截。先运行一次下面的命令，再打开应用：</p>
-          <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/Script2Subs.app"</code></pre>
+          <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
           <p class="step__fine">提示「未识别的开发者」？右键点击应用 → <strong>打开</strong> 也可以。</p>
         </li>
         <li class="step">
@@ -256,7 +256,7 @@
         </li>
       </ol>
       <p class="install__note">
-        语音转写由 <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a> 驱动（需单独安装），也可以导入你自己的 SRT 或时间轴 JSON。
+        语音转写使用本地 <a href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer">whisper.cpp</a>（<code class="inline">brew install whisper-cpp</code>，首次使用时自动下载模型），也可选用 <a href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer">AutoSubs</a>，或者导入你自己的 SRT、VTT 或时间轴 JSON。
       </p>
     </section>
 
@@ -278,7 +278,7 @@
             <div class="faq__panel" id="faq-panel-1" role="region" aria-labelledby="faq-trigger-1" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>如果在使用 Script2Subs 时遇到问题，可以在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/script2subs/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
+                  <p>如果在使用 ApolloSubtitles 时遇到问题，可以在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/apollosubtitles/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
                 </div>
               </div>
             </div>
@@ -299,8 +299,8 @@
             <div class="faq__panel" id="faq-panel-2" role="region" aria-labelledby="faq-trigger-2" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>只有在转写旁白时才需要。Script2Subs 调用 <a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 AutoSubs">AutoSubs</a> 命令行工具获取逐词时间轴；如果你已经有 AutoSubs JSON 或任意旁白 SRT，不装 AutoSubs 也能对齐。</p>
-                  <p class="faq__muted">macOS 应用未内置 AutoSubs——请单独安装，或导入自己的时间轴文件。</p>
+                  <p>不需要。转写时 ApolloSubtitles 优先使用本地的 <a class="faq__link" href="https://github.com/ggerganov/whisper.cpp" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 whisper.cpp">whisper.cpp</a>，并在首次使用时自动下载模型。<a class="faq__link" href="https://github.com/tmoroney/auto-subs" target="_blank" rel="noopener noreferrer" aria-label="GitHub 上的 AutoSubs">AutoSubs</a> 是可选项，你也可以直接导入已有的时间轴 JSON 或任意 SRT/VTT。</p>
+                  <p class="faq__muted">用 <code class="inline">brew install whisper-cpp</code> 安装 whisper.cpp（或设置 WHISPER_BIN），也可以使用 AutoSubs，或导入自己的时间轴文件。</p>
                 </div>
               </div>
             </div>
@@ -316,7 +316,7 @@
           </span>
           <div class="faq__body">
             <button class="faq__trigger" type="button" id="faq-trigger-3" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-3">
-              <span class="faq__question">Script2Subs 会改写我的文稿吗？</span>
+              <span class="faq__question">ApolloSubtitles 会改写我的文稿吗？</span>
             </button>
             <div class="faq__panel" id="faq-panel-3" role="region" aria-labelledby="faq-trigger-3" inert>
               <div class="faq__panel-inner">
@@ -390,7 +390,7 @@
               <div class="faq__panel-inner">
                 <div class="faq__answer">
                   <p>它不是真的损坏——当前版本尚未公证，下载后被 macOS 隔离了。在终端里运行一次下面的命令，然后打开应用：</p>
-                  <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/Script2Subs.app"</code></pre>
+                  <pre class="code"><code>xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"</code></pre>
                   <p class="faq__muted">右键点击应用 → 打开也可以。</p>
                 </div>
               </div>
@@ -407,7 +407,7 @@
           </span>
           <div class="faq__body">
             <button class="faq__trigger" type="button" id="faq-trigger-7" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-7">
-              <span class="faq__question">Script2Subs 免费吗？</span>
+              <span class="faq__question">ApolloSubtitles 免费吗？</span>
               <span class="faq__symbol" aria-hidden="true">
                 <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm-1.313-6.363c-.398 0-.726-.152-1.03-.563L8.3 15.125c-.176-.234-.281-.504-.281-.762 0-.539.41-.972.949-.972.328 0 .586.117.879.504l2.379 3.07 5.003-8.04c.223-.363.528-.538.844-.538.504 0 .985.351.985.89 0 .27-.141.54-.293.774l-5.508 8.683c-.246.375-.586.563-.985.563Z"/></svg>
               </span>
@@ -415,8 +415,8 @@
             <div class="faq__panel" id="faq-panel-7" role="region" aria-labelledby="faq-trigger-7" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>免费。Script2Subs 以 MIT 协议开源——无需账号、无需订阅，桌面应用已内置所需的一切。</p>
-                  <p class="faq__muted">转写依赖 AutoSubs，其可选的 MMS 强制对齐权重采用 CC BY-NC 4.0 协议（非商用）。</p>
+                  <p>免费。ApolloSubtitles 以 MIT 协议开源——无需账号、无需订阅、没有水印、不上传文件。你可以导入音频或视频、一对文稿，或者已有的字幕文件。</p>
+                  <p class="faq__muted">本地转写使用 MIT 协议的 whisper.cpp 与公开模型。可选的 AutoSubs 强制对齐权重采用 CC BY-NC 4.0 协议（非商用），不会被内置分发。</p>
                 </div>
               </div>
             </div>
@@ -432,7 +432,7 @@
           </span>
           <div class="faq__body">
             <button class="faq__trigger" type="button" id="faq-trigger-8" data-faq-trigger aria-expanded="false" aria-controls="faq-panel-8">
-              <span class="faq__question">Script2Subs 会收集任何数据吗？</span>
+              <span class="faq__question">ApolloSubtitles 会收集任何数据吗？</span>
               <span class="faq__symbol" aria-hidden="true">
                 <svg viewBox="0 0 28 28"><path d="M13.586 25.66c.187 0 .48-.07.773-.223 6.668-3.492 8.813-5.238 8.813-9.445V7.156c0-1.207-.516-1.593-1.5-2.004-1.371-.562-5.754-2.156-7.113-2.625a3.081 3.081 0 0 0-.973-.164c-.328 0-.656.07-.961.164-1.371.446-5.754 2.075-7.125 2.625-.973.399-1.5.797-1.5 2.004v8.836c0 4.207 2.262 5.754 8.813 9.445.304.165.585.223.773.223Zm-4.36-7.3v-4.805c0-.856.352-1.278 1.055-1.325v-1.418c0-2.226 1.336-3.726 3.305-3.726s3.305 1.5 3.305 3.726v1.418c.703.047 1.054.47 1.054 1.325v4.804c0 .903-.398 1.325-1.23 1.325h-6.258c-.832 0-1.23-.422-1.23-1.325Zm2.32-6.141h4.079v-1.547c0-1.418-.82-2.356-2.04-2.356-1.218 0-2.038.938-2.038 2.356v1.547Z"/></svg>
               </span>
@@ -440,7 +440,7 @@
             <div class="faq__panel" id="faq-panel-8" role="region" aria-labelledby="faq-trigger-8" inert>
               <div class="faq__panel-inner">
                 <div class="faq__answer">
-                  <p>不会。Script2Subs 完全在你的 Mac 上运行——桌面应用的服务只监听 127.0.0.1，你录制或编写的内容不会被发送到任何地方。</p>
+                  <p>不会。ApolloSubtitles 完全在你的 Mac 上运行——桌面应用的服务只监听 127.0.0.1，你录制或编写的内容不会被发送到任何地方。</p>
                 </div>
               </div>
             </div>
@@ -493,16 +493,16 @@
 
       <div class="faq__more">
         <h3 class="faq__more-title">还有更多问题？</h3>
-        <p>如果还有其他疑问，欢迎在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/script2subs/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
+        <p>如果还有其他疑问，欢迎在 GitHub 上 <a class="faq__link" href="https://github.com/tiggertian/apollosubtitles/issues" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上提交 issue">提交 issue</a>。</p>
       </div>
     </section>
   </main>
 
   <!-- @include footer
-    github-aria="GitHub 上的 Script2Subs"
+    github-aria="GitHub 上的 ApolloSubtitles"
     releases-aria="版本发布与下载"
-    pypi-aria="PyPI 上的 Script2Subs"
-    autosubs-aria="AutoSubs：Script2Subs 依赖的转写引擎"
+    pypi-aria="PyPI 上的 ApolloSubtitles"
+    autosubs-aria="whisper.cpp：ApolloSubtitles 使用的本地转写引擎"
   -->
 
   <script type="module" src="../app.js"></script>

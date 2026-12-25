@@ -1,6 +1,6 @@
-# Contributing to Script2Subs
+# Contributing to ApolloSubtitles
 
-Thanks for helping. Script2Subs is a small, dependency-free tool, and the
+Thanks for helping. ApolloSubtitles is a small, dependency-free tool, and the
 principles below keep it that way.
 
 ## Ground rules
@@ -31,17 +31,17 @@ The test suite generates its own synthetic fixtures — no example files are
 checked in. And the app:
 
 ```bash
-script2subs ui            # native window / Chrome app / browser
-script2subs ui --no-window
+apollosubtitles ui            # native window / Chrome app / browser
+apollosubtitles ui --no-window
 ```
 
 ## Where things live
 
-- `script2subs/pipeline.py` — the shared path both the CLI and UI call.
-- `script2subs/align.py` — sequence alignment; the heart of the timing.
-- `script2subs/rebreak.py` and `script2subs/langs.py` — re-flow, including CJK
+- `apollosubtitles/pipeline.py` — the shared path both the CLI and UI call.
+- `apollosubtitles/align.py` — sequence alignment; the heart of the timing.
+- `apollosubtitles/rebreak.py` and `apollosubtitles/langs.py` — re-flow, including CJK
   rules. Changes here are the easiest to get subtly wrong; add tests.
-- `script2subs/ui/` — local server (`server.py`), launcher (`app.py`), and the
+- `apollosubtitles/ui/` — local server (`server.py`), launcher (`app.py`), and the
   no-build SPA in `static/`.
 - `tests/` — unit tests plus a live-server integration test.
 
@@ -57,8 +57,9 @@ script2subs ui --no-window
 
 ## Changing output format
 
-The SRT and timing-report formats are user-facing. If you change them, update
-the tests and the README together, and mention the change in your pull request.
+The SRT, WebVTT, ASS, and timing-report formats are user-facing. If you change
+them or add a format, update the writers, the CLI/UI format plumbing, the tests,
+and the README together, and mention the change in your pull request.
 Byte-stability of existing output is a feature — if a refactor shouldn't change
 output, verify it didn't.
 
@@ -71,6 +72,7 @@ output, verify it didn't.
 
 ## Attribution
 
-Script2Subs builds on AutoSubs (MIT). Don't copy AutoSubs source into this
-repository — it's invoked as an external tool. If you add a dependency or borrow
-an algorithm, note its license and add it to [NOTICE](NOTICE).
+ApolloSubtitles uses whisper.cpp (MIT) for local transcription and optionally
+AutoSubs (MIT). Don't copy either project's source into this repository — they
+are invoked as external tools. If you add a dependency or borrow an algorithm,
+note its license and add it to [NOTICE](NOTICE).

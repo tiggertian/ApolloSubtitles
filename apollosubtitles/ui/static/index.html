@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Script2Subs</title>
+<title>ApolloSubtitles</title>
 <link rel="stylesheet" href="/static/style.css">
 <script>
-  window.SCRIPT2SUBS_TOKEN = "__SCRIPT2SUBS_TOKEN__";
-  window.SCRIPT2SUBS_VERSION = "__SCRIPT2SUBS_VERSION__";
+  window.APOLLOSUBTITLES_TOKEN = "__APOLLOSUBTITLES_TOKEN__";
+  window.APOLLOSUBTITLES_VERSION = "__APOLLOSUBTITLES_VERSION__";
 </script>
 </head>
 <body>
@@ -23,7 +23,7 @@
       </svg>
     </span>
     <div class="brand-text">
-      <h1>Script2Subs</h1>
+      <h1>ApolloSubtitles</h1>
       <p data-i18n="brand.tag">Verbatim bilingual subtitles</p>
     </div>
   </div>
@@ -419,6 +419,13 @@
             <span data-i18n="s4.mediaName">Name after the narration file</span></label>
         </div>
         <p class="meta" data-i18n="s4.mediaNameHint">Writes &lt;video&gt;.srt beside the video, replacing an existing file. Ignored for “All files”.</p>
+        <div class="format-row" role="group" aria-label="Subtitle formats">
+          <span class="format-row__label" data-i18n="s4.formats">Formats</span>
+          <label class="check"><input type="checkbox" class="export-format" value="srt" checked> SRT</label>
+          <label class="check"><input type="checkbox" class="export-format" value="vtt"> WebVTT</label>
+          <label class="check"><input type="checkbox" class="export-format" value="ass"> ASS</label>
+        </div>
+        <p class="meta" data-i18n="s4.formatsHint">SRT for editors and players, WebVTT for the web, ASS for styled subtitles.</p>
         <label for="outdir-path" data-i18n="s4.outdir">Output folder</label>
         <div class="path-field">
           <input id="outdir-path" placeholder="Choose a folder" spellcheck="false" data-i18n-ph="s4.outdirPlaceholder">
@@ -516,11 +523,11 @@
         <b id="about-version">—</b>
       </p>
       <h4 class="sub" data-i18n="settings.licenseTitle">License</h4>
-      <p data-i18n="settings.license">Script2Subs is MIT licensed — free to use and modify. It is built on
+      <p data-i18n="settings.license">ApolloSubtitles is MIT licensed — free to use and modify. It is built on
         AutoSubs (MIT). The optional MMS forced-alignment weights download with
         AutoSubs and are CC BY-NC 4.0, non-commercial only; they are not
         bundled here.</p>
-      <p class="meta"><a href="https://github.com/tiggertian/script2subs" target="_blank"
+      <p class="meta"><a href="https://github.com/tiggertian/apollosubtitles" target="_blank"
         rel="noreferrer" data-i18n="settings.links">Source and releases</a></p>
     </section>
   </div>

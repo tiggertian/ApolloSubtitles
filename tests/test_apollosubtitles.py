@@ -6,20 +6,25 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from script2subs.align import align, interpolate
-from script2subs.cues import line_spans, make_cues
-from script2subs.diagnostics import cue_flags, summarize
-from script2subs.errors import ScriptError
-from script2subs.langs import is_cjk_script, joiner
-from script2subs.pipeline import Options, align_scripts, export_files, read_pair
-from script2subs.rebreak import rebreak
-from script2subs.srt import srt_time, write_srt
-from script2subs.text import tokenize
-from script2subs.timings import build_transcript_tokens, parse_json, parse_srt
+from apollosubtitles.align import align, interpolate
+from apollosubtitles.cues import line_spans, make_cues
+from apollosubtitles.diagnostics import cue_flags, summarize
+from apollosubtitles.errors import ScriptError
+from apollosubtitles.langs import is_cjk_script, joiner
+from apollosubtitles.pipeline import (Options, align_scripts, export_files,
+                              normalize_formats, read_pair)
+from apollosubtitles.rebreak import rebreak
+from apollosubtitles.srt import (ass_time, srt_time, vtt_time, write_ass, write_srt,
+                         write_vtt)
+from apollosubtitles.text import tokenize
+from apollosubtitles import whisper
+from apollosubtitles.timings import (build_transcript_tokens, load, parse_json,
+                             parse_srt, parse_vtt)
 from tests.fixtures import write_demo
 
 
@@ -97,6 +102,34 @@ class TimingTests(unittest.TestCase):
         self.assertAlmostEqual(units[0][0], 1.5)
         self.assertAlmostEqual(units[0][1], 2.25)
         self.assertEqual(srt_time(3661.004), "01:01:01,004")
+
+    def test_vtt_round_trip(self):
+        path = os.path.join(tempfile.mkdtemp(), "a.vtt")
+        write_vtt(path, [(1.5, 2.25, "one")], second=["一"])
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        self.assertTrue(text.startswith("WEBVTT\n\n"))
+        self.assertIn("00:00:01.500 --> 00:00:02.250", text)
+        self.assertIn("one\n一", text)
+        self.assertEqual(vtt_time(3661.004), "01:01:01.004")
+        units, kind = load(path)
+        self.assertEqual(kind, "segment")
+        self.assertEqual(len(units), 1)
+        self.assertAlmostEqual(units[0][0], 1.5)
+        self.assertEqual(units[0][2], "one 一")
+        self.assertEqual(parse_vtt(path)[0][0][2], "one 一")
+
+    def test_ass_writer(self):
+        path = os.path.join(tempfile.mkdtemp(), "a.ass")
+        write_ass(path, [(1.5, 2.25, "one"), (2.5, 3.0, "two")],
+                  second=["一", "二"])
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("[Script Info]", text)
+        self.assertIn("[V4+ Styles]", text)
+        self.assertIn("Dialogue: 0,0:00:01.50,0:00:02.25,Default,,0,0,0,,one\\N一",
+                      text)
+        self.assertEqual(ass_time(3661.004), "1:01:01.00")
 
 
 class AlignTests(unittest.TestCase):
@@ -260,6 +293,62 @@ class PipelineTests(unittest.TestCase):
                                 Options())
         with self.assertRaises(ScriptError):
             export_files(en_only, en, "", out, mode="secondary")
+
+    def test_multi_format_exports(self):
+        folder = tempfile.mkdtemp()
+        en, zh, timings = write_demo(os.path.join(folder, "scripts"))
+        result = align_scripts(*read_pair(en, zh), timings, Options())
+        out = os.path.join(folder, "out")
+        files = export_files(result, en, zh, out, formats="srt,vtt,ass")
+        names = [os.path.basename(p) for p in files]
+        for fmt in ("srt", "vtt", "ass"):
+            for stem in ("english", "chinese", "bilingual"):
+                self.assertIn("%s.%s" % (stem, fmt), names)
+        self.assertEqual(names[-1], "timing_report.csv")
+        self.assertEqual(len(files), 10)
+        self.assertTrue(all(os.path.isfile(p) for p in files))
+
+        video = os.path.join(folder, "clip.mp4")
+        with open(video, "wb") as f:
+            f.write(b"movie")
+        named = export_files(result, en, zh, out, mode="primary",
+                             media_path=video, media_name=True,
+                             formats=["srt", "vtt"])
+        self.assertEqual(named, [os.path.join(folder, "clip.srt"),
+                                 os.path.join(folder, "clip.vtt")])
+        self.assertEqual(normalize_formats("VTT,.ass"), ["vtt", "ass"])
+        self.assertEqual(normalize_formats(None), ["srt"])
+        with self.assertRaises(ScriptError):
+            normalize_formats("nope")
+
+
+class WhisperModelTests(unittest.TestCase):
+    def test_pick_model_matches_quantized_variant(self):
+        models = [{"name": "large-v3-q5_0", "path": "/x/a.bin", "size": 10},
+                  {"name": "large-v3-turbo-q5_0", "path": "/x/b.bin",
+                   "size": 5}]
+        self.assertEqual(whisper.pick_model(models, "large-v3-turbo")["name"],
+                         "large-v3-turbo-q5_0")
+        self.assertEqual(whisper.pick_model(models, None)["name"],
+                         "large-v3-turbo-q5_0")
+        self.assertEqual(whisper.pick_model(models, "large-v3")["name"],
+                         "large-v3-q5_0")
+
+    def test_catalog_covers_default_and_aliases(self):
+        entry = whisper._catalog_entry(whisper.DEFAULT_MODEL)
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry[0], "ggml-large-v3-turbo-q5_0.bin")
+        self.assertEqual(whisper._catalog_entry("ggml-tiny-q5_1.bin")[0],
+                         "ggml-tiny-q5_1.bin")
+        self.assertIsNone(whisper._catalog_entry("not-a-model"))
+
+    def test_ensure_model_uses_installed_without_network(self):
+        models = [{"name": "tiny", "path": "/x/ggml-tiny.bin", "size": 1}]
+        with mock.patch.object(whisper, "find_models", return_value=models):
+            self.assertEqual(whisper.ensure_model("tiny"), models[0])
+        with mock.patch.object(whisper, "find_models", return_value=[]):
+            self.assertIsNone(whisper.ensure_model("tiny",
+                                                   allow_download=False))
 
 
 class EndToEndTests(unittest.TestCase):

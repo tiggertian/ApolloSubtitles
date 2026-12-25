@@ -1,12 +1,11 @@
-# Script2Subs
+# ApolloSubtitles
 
-**Verbatim bilingual subtitles, timed to your narration with AutoSubs.**
+**Free, open-source subtitles — verbatim, timed to your narration.**
 
-You write the script. You record the narration. Script2Subs listens to the
-recording with [AutoSubs](https://github.com/tmoroney/auto-subs), lines your
-hand-authored script up against the word-level timings, and exports subtitles
-that say exactly what you wrote — in one language or two — as
-DaVinci Resolve-ready SRT files.
+You write the script. You record the narration. ApolloSubtitles transcribes any audio
+or video locally, lines your hand-authored script up against the word-level
+timings, and exports subtitles that say exactly what you wrote — in one
+language or two — as SRT, WebVTT, or ASS files.
 
 - **Verbatim.** Your script text is never rewritten, paraphrased, or
   auto-corrected. Alignment only decides *when* each line appears.
@@ -19,26 +18,31 @@ DaVinci Resolve-ready SRT files.
 - **Review built in.** A local desktop app plays the audio, highlights each
   cue, flags lines that are too fast or too long, and lets you tweak timing
   without leaving the window.
+- **Local-first and self-contained.** Transcription runs offline through
+  whisper.cpp (models download once on first use), with no account, API key,
+  upload, or AutoSubs install required.
 
-Script2Subs is an independent project built on AutoSubs' command-line tool. It
-calls `autosubs`, reads the JSON word timings AutoSubs writes, and does all of
-the alignment, re-flow, pairing, diagnostics, UI, and SRT generation itself. See
-[NOTICE](NOTICE).
+ApolloSubtitles is an independent project. whisper.cpp and (optionally)
+[AutoSubs](https://github.com/tmoroney/auto-subs) are external MIT projects;
+ApolloSubtitles calls their command-line tools and reads their JSON output, and does
+all of the alignment, re-flow, pairing, diagnostics, UI, and subtitle
+generation itself. See [NOTICE](NOTICE).
 
 ---
 
 ## How it works
 
 ```
-narration audio ──▶ autosubs (whisper + MMS forced alignment) ──▶ word timings (JSON)
-                                                                        │
-your primary script ─┐                                                  ▼
-your secondary script ┴──▶ Script2Subs ── sequence-align ──▶ time each line ──▶ SRT ×3 + report
+narration audio/video ──▶ whisper.cpp (or AutoSubs) ──▶ word timings (JSON)
+                                                                 │
+your primary script ─┐                                           ▼
+your secondary script ┴──▶ ApolloSubtitles ── sequence-align ──▶ time each line ──▶ SRT/VTT/ASS + report
 ```
 
-1. **AutoSubs listens.** It transcribes the narration and, with
-   `--forced-alignment`, refines every word to a start and end time.
-2. **Script2Subs aligns.** Your script's words are matched against the
+1. **A local engine listens.** whisper.cpp transcribes any audio or video
+   with no separate install (or AutoSubs can refine with MMS forced
+   alignment).
+2. **ApolloSubtitles aligns.** Your script's words are matched against the
    transcript with a global (Needleman–Wunsch) sequence alignment. Exact matches
    anchor the timing; words that were paraphrased or mis-heard are interpolated
    between their neighbours.
@@ -46,35 +50,37 @@ your secondary script ┴──▶ Script2Subs ── sequence-align ──▶ t
    and last matched word. Short pauses are bridged so the text doesn't blink
    off and on; very short cues are lengthened; optional offsets line the result
    up with a timeline that doesn't start at zero.
-4. **Export.** Primary, secondary, and bilingual `.srt` files plus a
-   `timing_report.csv` you can open while reviewing.
+4. **Export.** Primary, secondary, and bilingual files as SRT, WebVTT, or
+   ASS (any combination), plus a `timing_report.csv` you can open while
+   reviewing.
 
 ## Install
 
 ### macOS app (no Python required)
 
-Download the latest `Script2Subs-*.dmg` from the
-[Releases](https://github.com/tiggertian/script2subs/releases) page, open it, and
-drag **Script2Subs** to Applications. It opens the dashboard, and the same
+Download the latest `ApolloSubtitles-*.dmg` from the
+[Releases](https://github.com/tiggertian/apollosubtitles/releases) page, open it, and
+drag **ApolloSubtitles** to Applications. It opens the dashboard, and the same
 bundle exposes the CLI:
 
 ```bash
-ln -sf "/Applications/Script2Subs.app/Contents/MacOS/script2subs-cli" /usr/local/bin/script2subs
-script2subs --version
+ln -sf "/Applications/ApolloSubtitles.app/Contents/MacOS/apollosubtitles-cli" /usr/local/bin/apollosubtitles
+apollosubtitles --version
 ```
 
 The build is not yet notarized, so macOS blocks the first launch. Clear the
 quarantine flag once, then open it:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/Script2Subs.app"
+xattr -dr com.apple.quarantine "/Applications/ApolloSubtitles.app"
 ```
 
 (Right-click → **Open** also works if you see "unidentified developer". If
 macOS says the app **"is damaged,"** that's the same quarantine issue, not a
 broken download — the command above fixes it.) The standard build bundles
-Python and the frontend but not AutoSubs — install AutoSubs separately, or feed
-it existing timings JSON/SRT.
+Python and the frontend. For transcription, install whisper.cpp
+(`brew install whisper-cpp`) — ApolloSubtitles downloads a model automatically on
+first use — or install AutoSubs, or feed ApolloSubtitles existing timings JSON/SRT/VTT.
 
 You can also build with `BUNDLE_AUTOSUBS=1` to embed the AutoSubs CLI (roughly
 136 MB larger), so transcription works with no separate install. Models still
@@ -83,18 +89,19 @@ download on first use, and AutoSubs' optional MMS forced-alignment weights are
 
 ### From source or PyPI
 
-Script2Subs needs **Python 3.10+** and, for transcription, the
-[AutoSubs](https://github.com/tmoroney/auto-subs) CLI on your `PATH`.
-If you already have AutoSubs word timings (or any SRT of the narration), you can
-use Script2Subs without installing AutoSubs at all.
+ApolloSubtitles needs **Python 3.10+**. For transcription, install whisper.cpp
+(`brew install whisper-cpp`, or set `WHISPER_BIN`) or AutoSubs on your `PATH`.
+ApolloSubtitles downloads a whisper.cpp model on first use (`apollosubtitles models download`).
+If you already have word timings (JSON) or any SRT/VTT of the narration, you
+can use ApolloSubtitles without either transcription engine.
 
 ```bash
-git clone <your-repo-url> script2subs
-cd script2subs
+git clone <your-repo-url> apollosubtitles
+cd apollosubtitles
 python -m pip install -e .
 ```
 
-That installs the `script2subs` command. For the desktop window, install the
+That installs the `apollosubtitles` command. For the desktop window, install the
 optional UI dependency (recommended):
 
 ```bash
@@ -102,30 +109,34 @@ python -m pip install -e ".[ui]"      # adds pywebview
 ```
 
 **No install needed.** The CLI and server are stdlib-only, so you can run
-straight from a checkout. On macOS, double-click `Script2Subs.command` to open
-the dashboard, or run `python3 -m script2subs ui`.
+straight from a checkout. On macOS, double-click `ApolloSubtitles.command` to open
+the dashboard, or run `python3 -m apollosubtitles ui`.
 
-Without `pywebview`, `script2subs ui` still works: it looks for a Chrome,
+Without `pywebview`, `apollosubtitles ui` still works: it looks for a Chrome,
 Chromium, or Edge install and opens a chromeless app window, and falls back to
 your default browser. The server always binds to `127.0.0.1`.
 
 ## Quickstart
 
 ```bash
-# 1. time your scripts against the narration (transcribes with AutoSubs)
-script2subs --audio narration.wav
+# 1. transcribe any audio/video locally, then time your scripts to it
+apollosubtitles --audio narration.mp4
 
-# 2. or reuse AutoSubs JSON / any SRT you already have
-script2subs --timings narration.json
+# 2. or reuse AutoSubs/whisper.cpp JSON, SRT, or VTT you already have
+apollosubtitles --timings narration.json
 
-# 3. open the desktop app
-script2subs ui
+# 3. export SRT + WebVTT + ASS together
+apollosubtitles --audio narration.mp4 --formats srt,vtt,ass
+
+# 4. open the desktop app
+apollosubtitles ui
 ```
 
 Defaults: primary `english.txt`, secondary `chinese.txt`, output `.`. Override
 with `--en`, `--zh`, `--outdir`.
 
-You get four files:
+By default you get four files (add `--formats vtt,ass` for WebVTT and ASS
+copies of each):
 
 | File | What it is |
 | --- | --- |
@@ -134,34 +145,40 @@ You get four files:
 | `bilingual.srt` | Both languages stacked in one cue — **use this one in Resolve** |
 | `timing_report.csv` | Per-cue timing, CPS, gaps, and flags for review |
 
+| Format | Best for |
+| --- | --- |
+| SRT | Editors (Resolve, Premiere, etc.) and most players |
+| WebVTT `.vtt` | HTML5 video and web players |
+| ASS `.ass` | Styled subtitle tracks (fonts, outline, positioning) |
+
 ## The script contract
 
 - Two plain-text files, one line per cue.
 - They must have **exactly the same number of lines** — line *N* in one is line
   *N* in the other. Blank lines are dropped, so leave no gaps in either file.
-- Write the text the way you want it to read on screen. Script2Subs will not
+- Write the text the way you want it to read on screen. ApolloSubtitles will not
   change a single character of it. If a re-flow step would, it refuses.
 
-If the line counts differ, Script2Subs stops with a message telling you which
+If the line counts differ, ApolloSubtitles stops with a message telling you which
 file has how many lines.
 
 ## Re-flowing long lines
 
-Aligned scripts often have lines too long to read comfortably. `script2subs
+Aligned scripts often have lines too long to read comfortably. `apollosubtitles
 reflow` re-breaks both files at phrase boundaries — **without changing the
 text** — and writes `.orig` backups the first time. Preview it before writing:
 
 ```bash
-script2subs reflow --dry-run          # show what would change
-script2subs reflow                    # apply, keeping .orig copies
-script2subs reflow --max-chars 38 --max-chars-secondary 18 --min-len 16
+apollosubtitles reflow --dry-run          # show what would change
+apollosubtitles reflow                    # apply, keeping .orig copies
+apollosubtitles reflow --max-chars 38 --max-chars-secondary 18 --min-len 16
 ```
 
 The re-flow keeps every character: it strips whitespace and compares the
 original and re-broken text, and aborts if anything would change. For CJK
 scripts it wraps by character at sentence and clause punctuation; for
 space-delimited scripts it wraps at word boundaries. You can also do this as
-part of alignment with `script2subs align --rebreak`.
+part of alignment with `apollosubtitles align --rebreak`.
 
 ## Diagnostics
 
@@ -192,9 +209,27 @@ The CLI prints a one-line summary plus any warnings after each run.
 | `--max-chars-secondary N` | `20` | Secondary line length target. |
 | `--min-len N` | `18` | Minimum characters per primary re-flow line. |
 
-Transcription flags for `--audio`: `--model` (default `large-v3-turbo`),
-`--lang` (default `en`), `--json`, `--force`, `--no-forced-alignment`,
-`--no-backup`.
+Transcription flags for `--audio`: `--engine auto|whisper|autosubs`
+(default `auto`, prefers local whisper.cpp), `--model` (default
+`large-v3-turbo`), `--lang` (default `en`, or `auto`), `--no-download`
+(never fetch a model automatically), `--json`, `--force`,
+`--no-forced-alignment`, `--no-backup`.
+
+## Models and transcription engines
+
+```bash
+apollosubtitles models list                    # installed + downloadable models
+apollosubtitles models download small          # fetch a smaller/faster model
+apollosubtitles models path                    # where models live
+```
+
+Available downloads: `tiny` (~32 MB), `base` (~60 MB), `small` (~190 MB),
+`medium` (~540 MB), `large-v3-turbo` (~575 MB, default), `large-v3`
+(~1.1 GB). Models come from `ggerganov/whisper.cpp` on Hugging Face; set
+`WHISPER_MODEL_BASE` to use a mirror, or `WHISPER_MODEL` to point at an
+existing ggml `.bin`. whisper.cpp is used automatically whenever its
+`whisper-cli` binary is on `PATH` (or `WHISPER_BIN`); AutoSubs is used when
+whisper.cpp is not available, or force either with `--engine`.
 
 ## Using it in DaVinci Resolve
 
@@ -212,18 +247,18 @@ look across platforms.
 
 ## The desktop app
 
-`script2subs ui` opens a four-step workflow in a native window:
+`apollosubtitles ui` opens a four-step workflow in a native window:
 
-1. **Source** — pick the narration and the AutoSubs timings. Don't have
-   timings yet? Transcribe from the app: choose a model and language, run it,
-   and its log streams in the window.
+1. **Source** — pick any audio or video. Don't have timings yet? Transcribe
+   from the app with whisper.cpp (or AutoSubs): choose a model and language,
+   run it, and its log streams in the window.
 2. **Scripts** — pick the primary/secondary pair. The app checks they're 1:1
    and lets you preview and apply re-flow with a live diff.
 3. **Review** — run the alignment, then scrub the audio with the cue table
    highlighted in time. Tweak timing knobs and see the stale-result banner until
    you re-run.
-4. **Export** — choose an output folder, write the files, and reveal them in
-   your file manager.
+4. **Export** — choose SRT, WebVTT, ASS, or all of them, an output folder,
+   write the files, and reveal them in your file manager.
 
 It's a local-only app: the server binds to `127.0.0.1`, state-changing requests
 need a per-session token, and the origin is checked. Useful flags:
@@ -232,16 +267,16 @@ need a per-session token, and the origin is checked. Useful flags:
 ## Project layout
 
 ```
-script2subs/
+apollosubtitles/
   cli.py          command line entry point (align, reflow, ui)
   pipeline.py     shared alignment pipeline used by the CLI and UI
   align.py        Needleman–Wunsch sequence alignment + interpolation
-  timings.py      AutoSubs JSON / SRT loading → transcript tokens
+  timings.py      AutoSubs/whisper.cpp JSON, SRT and VTT loading → tokens
   cues.py         per-line cue timing (hold, linger, min-dur, gap)
   rebreak.py      text-preserving re-flow (Latin + CJK)
   langs.py        CJK detection, joiners, CPS thresholds
   diagnostics.py  per-cue flags and run-level warnings
-  srt.py          SRT and timing-report writers
+  srt.py          SRT, WebVTT, ASS and timing-report writers
   text.py         tokenizer and line reader
   tools.py        reflow preview/apply with the verbatim guarantee
   errors.py       user-facing error type
@@ -252,17 +287,17 @@ tests/            unit and integration tests (fixtures generated at runtime)
 
 ## Packaging a macOS app
 
-`packaging/build_app.sh` builds `dist/Script2Subs.app` with PyInstaller. The
-bundle opens the dashboard on double-click **and** works as the `script2subs`
+`packaging/build_app.sh` builds `dist/ApolloSubtitles.app` with PyInstaller. The
+bundle opens the dashboard on double-click **and** works as the `apollosubtitles`
 CLI — no Python needed on the target machine:
 
 ```bash
-./packaging/build_app.sh                  # build dist/Script2Subs.app
-open "dist/Script2Subs.app"               # GUI dashboard
-dist/Script2Subs.app/Contents/MacOS/script2subs-cli --version   # CLI
+./packaging/build_app.sh                  # build dist/ApolloSubtitles.app
+open "dist/ApolloSubtitles.app"               # GUI dashboard
+dist/ApolloSubtitles.app/Contents/MacOS/apollosubtitles-cli --version   # CLI
 
 # optional: put the CLI on your PATH
-ln -sf "$PWD/dist/Script2Subs.app/Contents/MacOS/script2subs-cli" /usr/local/bin/script2subs
+ln -sf "$PWD/dist/ApolloSubtitles.app/Contents/MacOS/apollosubtitles-cli" /usr/local/bin/apollosubtitles
 ```
 
 For release artifacts, run `./packaging/make_dist.sh` — it builds the app and
@@ -274,14 +309,15 @@ Releases are automated: push a version tag and
 macOS runner, runs the tests, and attaches the DMG + zip to the GitHub Release.
 
 ```bash
-git tag v0.2.1 && git push origin v0.2.1
+git tag v0.4.0 && git push origin v0.4.0
 ```
 
 The build defaults to `python3.14` (override with `PYTHON=/path/to/python3.14`)
 and installs PyInstaller + pywebview into `.build-venv/`. The bundle includes
-Python and the `ui/static` frontend, but **not** AutoSubs — install AutoSubs
-separately to transcribe. The app is unsigned; to share it, sign and notarize
-it with your Developer ID.
+Python and the `ui/static` frontend, but neither whisper.cpp nor AutoSubs —
+install `whisper-cli` (`brew install whisper-cpp`) to transcribe locally, or
+use AutoSubs, or bring existing timings JSON/SRT/VTT. The app is unsigned; to
+share it, sign and notarize it with your Developer ID.
 
 To embed AutoSubs so the app can transcribe with no separate install, pass
 `BUNDLE_AUTOSUBS=1`:
@@ -306,13 +342,15 @@ python -m pip install -e ".[dev]"
 python -m unittest discover -s tests -v
 ```
 
-The suite covers alignment, re-flow (Latin and CJK), diagnostics, the full demo
-pipeline, and a live local server (routes, token/origin checks, Range requests,
-align → export). CI runs it on Python 3.10–3.13.
+The suite covers alignment, re-flow (Latin and CJK), diagnostics, SRT/VTT/ASS
+export, whisper.cpp model selection, the full demo pipeline, and a live local
+server (routes, token/origin checks, Range requests, align → export). CI runs
+it on Python 3.10–3.13.
 
 ## License and attribution
 
-MIT — see [LICENSE](LICENSE). Script2Subs is built on
-[AutoSubs](https://github.com/tmoroney/auto-subs) by tmoroney and contributors
-(MIT); it invokes the AutoSubs CLI and reads its JSON output, and includes no
-AutoSubs source. See [NOTICE](NOTICE).
+MIT — see [LICENSE](LICENSE). ApolloSubtitles is an independent project that
+can invoke [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT) for
+local transcription and optionally [AutoSubs](https://github.com/tmoroney/auto-subs)
+(MIT) by tmoroney and contributors; it reads their JSON output and includes no
+source from either project. See [NOTICE](NOTICE).

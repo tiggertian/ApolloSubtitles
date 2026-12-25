@@ -10,7 +10,7 @@ from contextlib import contextmanager
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from script2subs import resolve
+from apollosubtitles import resolve
 
 
 # --------------------------------------------------------------- fake graph

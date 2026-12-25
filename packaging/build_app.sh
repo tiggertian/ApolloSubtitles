@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build Script2Subs.app — a macOS bundle that opens the dashboard on
-# double-click and also serves as the `script2subs` CLI.
+# Build ApolloSubtitles.app — a macOS bundle that opens the dashboard on
+# double-click and also serves as the `apollosubtitles` CLI.
 #
 #   ./packaging/build_app.sh
 #
@@ -26,16 +26,16 @@ fi
 "$VENV/bin/python" -m pip install -r "$ROOT/packaging/requirements-build.txt"
 
 rm -rf "$ROOT/build" "$ROOT/dist"
-"$VENV/bin/pyinstaller" "$ROOT/packaging/Script2Subs.spec" \
+"$VENV/bin/pyinstaller" "$ROOT/packaging/ApolloSubtitles.spec" \
   --distpath "$ROOT/dist" --workpath "$ROOT/build" --noconfirm
 
-APP="$ROOT/dist/Script2Subs.app"
+APP="$ROOT/dist/ApolloSubtitles.app"
 # NB: macOS filesystems are case-insensitive, so this wrapper must NOT be
-# named "script2subs" — that would overwrite "Script2Subs" (the real binary).
-WRAP="$APP/Contents/MacOS/script2subs-cli"
+# named "apollosubtitles" — that would overwrite "ApolloSubtitles" (the real binary).
+WRAP="$APP/Contents/MacOS/apollosubtitles-cli"
 cat > "$WRAP" <<'SH'
 #!/bin/bash
-exec "$(cd "$(dirname "$0")" && pwd)/Script2Subs" "$@"
+exec "$(cd "$(dirname "$0")" && pwd)/ApolloSubtitles" "$@"
 SH
 chmod +x "$WRAP"
 
@@ -73,4 +73,4 @@ fi
 echo ">> built: $APP"
 echo ">> GUI:  open \"$APP\""
 echo ">> CLI:  \"$WRAP\" --version"
-echo ">> or:   ln -sf \"$WRAP\" /usr/local/bin/script2subs"
+echo ">> or:   ln -sf \"$WRAP\" /usr/local/bin/apollosubtitles"

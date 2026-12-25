@@ -21,6 +21,11 @@ def _hms(s):
     return int(h) * 3600 + int(mi) * 60 + int(se) + int(ms.ljust(3, "0")[:3]) / 1000.0
 
 
+def parse_vtt(path):
+    """Parse WebVTT (or SRT) cues into (start, end, text) units."""
+    return parse_srt(path)
+
+
 def parse_srt(path):
     with open(path, encoding="utf-8-sig") as f:
         text = f.read().replace("\r\n", "\n").replace("\r", "\n")
@@ -160,9 +165,12 @@ def parse_json(path):
 
 
 def load(path):
-    """Timings from .json (AutoSubs) or .srt."""
-    if path.lower().endswith(".json"):
+    """Timings from .json (AutoSubs/whisper.cpp), .srt or .vtt."""
+    low = path.lower()
+    if low.endswith(".json"):
         return parse_json(path)
+    if low.endswith(".vtt"):
+        return parse_vtt(path)
     return parse_srt(path)
 
 

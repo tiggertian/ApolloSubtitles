@@ -15,9 +15,9 @@ from unittest import mock
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from script2subs.timings import load
-from script2subs.ui import server as server_module
-from script2subs.ui.server import AppState, make_server
+from apollosubtitles.timings import load
+from apollosubtitles.ui import server as server_module
+from apollosubtitles.ui.server import AppState, make_server
 from tests.fixtures import write_demo
 
 
@@ -84,7 +84,7 @@ class ServerTests(unittest.TestCase):
     def post(self, path, body, token=True, origin=None):
         headers = {"Content-Type": "application/json"}
         if token:
-            headers["X-Script2Subs-Token"] = self.state.token
+            headers["X-ApolloSubtitles-Token"] = self.state.token
         if origin:
             headers["Origin"] = origin
         req = urllib.request.Request(
@@ -107,7 +107,7 @@ class ServerTests(unittest.TestCase):
         status, _, body = self.get("/")
         html = body.decode("utf-8")
         self.assertEqual(status, 200)
-        self.assertIn("Script2Subs", html)
+        self.assertIn("ApolloSubtitles", html)
         self.assertIn(self.state.token, html)
 
     def test_state_reports_files(self):
@@ -171,6 +171,30 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(data["state"]["export"]["media_name"])
         # restore defaults for the other tests on this shared state
         self.post("/api/state", {"export": {"mode": "all", "media_name": True}})
+
+    def test_export_multiple_formats(self):
+        status, _, body = self.post("/api/align", {})
+        self.assertEqual(status, 200)
+        out = os.path.join(self.tmp, "multi")
+        status, _, body = self.post("/api/export", {
+            "outdir": out, "mode": "all", "formats": ["srt", "vtt", "ass"]})
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        names = [os.path.basename(p) for p in data["files"]]
+        self.assertIn("bilingual.vtt", names)
+        self.assertIn("bilingual.ass", names)
+        self.assertIn("english.srt", names)
+        self.assertEqual(data["state"]["export"]["formats"],
+                         ["srt", "vtt", "ass"])
+        with open(os.path.join(out, "bilingual.ass"), encoding="utf-8") as f:
+            self.assertIn("Dialogue: 0,", f.read())
+        with open(os.path.join(out, "bilingual.vtt"), encoding="utf-8") as f:
+            self.assertTrue(f.read().startswith("WEBVTT"))
+
+        status, _, body = self.post("/api/state", {
+            "export": {"formats": ["bogus"]}})
+        self.assertEqual(status, 400)
+        self.post("/api/state", {"export": {"formats": ["srt"]}})
 
     def test_options_keep_result_but_mark_stale(self):
         self.post("/api/align", {})
@@ -273,7 +297,7 @@ class RenderEndpointTests(unittest.TestCase):
 
     def post(self, path, body):
         headers = {"Content-Type": "application/json",
-                   "X-Script2Subs-Token": self.state.token}
+                   "X-ApolloSubtitles-Token": self.state.token}
         req = urllib.request.Request(
             "http://%s:%d%s" % (self.host, self.port, path),
             data=json.dumps(body).encode("utf-8"), headers=headers,
@@ -371,7 +395,7 @@ class EditorEndpointTests(unittest.TestCase):
 
     def post(self, path, body):
         headers = {"Content-Type": "application/json",
-                   "X-Script2Subs-Token": self.state.token}
+                   "X-ApolloSubtitles-Token": self.state.token}
         req = urllib.request.Request(
             self.url(path), data=json.dumps(body).encode("utf-8"),
             headers=headers, method="POST")
@@ -502,7 +526,7 @@ class AutoTimingsTests(unittest.TestCase):
 
     def post(self, path, body):
         headers = {"Content-Type": "application/json",
-                   "X-Script2Subs-Token": self.state.token}
+                   "X-ApolloSubtitles-Token": self.state.token}
         req = urllib.request.Request(
             "http://%s:%d%s" % (self.host, self.port, path),
             data=json.dumps(body).encode("utf-8"), headers=headers,
@@ -582,7 +606,7 @@ class WhisperTranscribeTests(unittest.TestCase):
 
     def post(self, path, body):
         headers = {"Content-Type": "application/json",
-                   "X-Script2Subs-Token": self.state.token}
+                   "X-ApolloSubtitles-Token": self.state.token}
         req = urllib.request.Request(
             self.url(path), data=json.dumps(body).encode("utf-8"),
             headers=headers, method="POST")

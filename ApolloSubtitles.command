@@ -1,17 +1,17 @@
 #!/bin/bash
-# Double-click in Finder to open the Script2Subs dashboard.
+# Double-click in Finder to open the ApolloSubtitles dashboard.
 #
 # From a terminal you can also pass normal CLI arguments through:
-#   ./Script2Subs.command                                  -> dashboard
-#   ./Script2Subs.command --audio narration.wav            -> align from audio
-#   ./Script2Subs.command --timings narration.json --en english.txt --zh chinese.txt
+#   ./ApolloSubtitles.command                                  -> dashboard
+#   ./ApolloSubtitles.command --audio narration.wav            -> align from audio
+#   ./ApolloSubtitles.command --timings narration.json --en english.txt --zh chinese.txt
 #
 # Needs only Python 3.10+ on PATH. Nothing is installed into the system;
 # the app is run straight from this folder.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Override the interpreter with: PYTHON=/path/to/python3 ./Script2Subs.command
+# Override the interpreter with: PYTHON=/path/to/python3 ./ApolloSubtitles.command
 PYTHON="${PYTHON:-python3}"
 
 if ! command -v "$PYTHON" >/dev/null 2>&1; then
@@ -24,7 +24,7 @@ fi
 
 # No arguments (a double-click) means: open the dashboard.
 if [ "$#" -eq 0 ]; then
-  exec "$PYTHON" -m script2subs ui
+  exec "$PYTHON" -m apollosubtitles ui
 else
-  exec "$PYTHON" -m script2subs "$@"
+  exec "$PYTHON" -m apollosubtitles "$@"
 fi

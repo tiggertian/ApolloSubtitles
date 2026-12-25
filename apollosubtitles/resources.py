@@ -10,7 +10,7 @@ def resources_dir():
     """Path to the bundled resources directory."""
     base = getattr(sys, "_MEIPASS", None)
     if base:
-        return os.path.join(base, "script2subs", "resources")
+        return os.path.join(base, "apollosubtitles", "resources")
     return os.path.join(_HERE, "resources")
 
 

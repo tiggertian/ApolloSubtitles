@@ -1,15 +1,16 @@
 """Command line entry point.
 
-    script2subs --audio narration.wav
-    script2subs --timings narration.json
-    script2subs ui
-    script2subs reflow --dry-run
-    script2subs resolve status
-    script2subs resolve import-audio --out .
-    script2subs resolve send --timings narration.json
+    apollosubtitles --audio narration.wav
+    apollosubtitles --timings narration.json
+    apollosubtitles ui
+    apollosubtitles reflow --dry-run
+    apollosubtitles resolve status
+    apollosubtitles resolve import-audio --out .
+    apollosubtitles resolve send --timings narration.json
 
-The flat form (no subcommand) aligns scripts; `ui` and `reflow` are
-convenience entry points for the desktop app and for re-breaking scripts.
+The flat form (no subcommand) aligns scripts; `ui`, `reflow` and `models` are
+convenience entry points for the desktop app, re-breaking scripts, and local
+transcription models.
 """
 
 import argparse
@@ -27,17 +28,20 @@ from .tools import reflow as apply_reflow
 
 EPILOG = """\
 examples:
-  # transcribe the narration with AutoSubs, then time the script to it
-  script2subs --audio narration.wav
+  # transcribe any audio/video locally (whisper.cpp), then time the script
+  apollosubtitles --audio narration.mp4
 
-  # reuse an existing AutoSubs JSON (or any SRT of the narration)
-  script2subs --timings narration.json
+  # reuse an existing AutoSubs JSON, or any SRT/VTT of the narration
+  apollosubtitles --timings narration.json
+
+  # export SRT, WebVTT and ASS subtitles together
+  apollosubtitles --audio narration.mp4 --formats srt,vtt,ass
 
   # audio starting 1h into the timeline (Resolve TC 01:00:00:00)
-  script2subs --audio narration.wav --offset 3600
+  apollosubtitles --audio narration.wav --offset 3600
 
   # open the desktop app
-  script2subs ui
+  apollosubtitles ui
 
 DaVinci Resolve:
   1. Media Pool -> Import Subtitle -> bilingual.srt
@@ -76,16 +80,18 @@ def _add_reflow_args(p):
 
 def build_parser():
     p = argparse.ArgumentParser(
-        prog="script2subs",
-        description="Time hand-authored subtitle scripts to narration audio "
-                    "using AutoSubs word timings.",
+        prog="apollosubtitles",
+        description="Time hand-authored subtitle scripts to any audio or "
+                    "video using local word timings (whisper.cpp or AutoSubs).",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter)
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--audio",
-                     help="narration audio/video; transcribed with AutoSubs")
+                     help="narration audio/video; transcribed locally with "
+                          "whisper.cpp (or AutoSubs)")
     src.add_argument("--timings",
-                     help="AutoSubs .json or any .srt of the narration")
+                     help="AutoSubs/whisper.cpp .json, or any .srt/.vtt of "
+                          "the narration")
 
     _add_timing_args(p)
     _add_reflow_args(p)
@@ -98,10 +104,21 @@ def build_parser():
 
     p.add_argument("--json", help="transcript JSON path (default: alongside the audio)")
     p.add_argument("--model", default="large-v3-turbo",
-                   help="AutoSubs model (default: large-v3-turbo)")
-    p.add_argument("--lang", default="en", help="narration language (default: en)")
+                   help="whisper.cpp model name or AutoSubs model "
+                        "(default: large-v3-turbo)")
+    p.add_argument("--lang", default="en",
+                   help="narration language code, or 'auto' (default: en)")
     p.add_argument("--force", action="store_true",
                    help="re-transcribe even if the JSON is up to date")
+    p.add_argument("--engine", choices=["auto", "whisper", "autosubs"],
+                   default="auto",
+                   help="transcription engine (default: auto, prefers local "
+                        "whisper.cpp when installed)")
+    p.add_argument("--no-download", action="store_true",
+                   help="do not download a whisper.cpp model automatically")
+    p.add_argument("--formats", default="srt",
+                   help="comma-separated subtitle formats: srt, vtt, ass "
+                        "(default: srt)")
     p.add_argument("--no-forced-alignment", action="store_true",
                    help="skip AutoSubs' MMS word-level refinement")
     p.add_argument("--version", action="version", version="%(prog)s " + __version__)
@@ -111,18 +128,47 @@ def build_parser():
 def ensure_transcript(args):
     """Return the path of a transcript JSON, running a transcriber if needed.
 
-    AutoSubs is preferred; when it is not installed (or cannot start) a local
-    whisper.cpp binary with a ggml model is used instead.
+    A local whisper.cpp binary is preferred when available because it needs no
+    AutoSubs install and downloads its model on first use. AutoSubs remains a
+    supported alternative.
     """
     audio = os.path.abspath(args.audio)
     if not os.path.exists(audio):
-        raise ScriptError("Audio not found: %s" % audio)
+        raise ScriptError("Media not found: %s" % audio)
     json_path = os.path.abspath(
         args.json or os.path.splitext(audio)[0] + ".json")
 
     if not args.force and os.path.exists(json_path) \
             and os.path.getmtime(json_path) >= os.path.getmtime(audio):
         print("reusing transcript %s" % json_path)
+        return json_path
+
+    engine = getattr(args, "engine", "auto")
+    whis_bin = whisper.find_whisper()
+    if engine == "autosubs":
+        use_whisper = False
+    elif engine == "whisper":
+        use_whisper = True
+    else:
+        use_whisper = bool(whis_bin)
+
+    if use_whisper:
+        if not whis_bin and engine == "whisper":
+            raise ScriptError(
+                "whisper-cli was not found. Install whisper.cpp (e.g. "
+                "`brew install whisper-cpp`) or set WHISPER_BIN.")
+        model = whisper.ensure_model(
+            args.model, allow_download=not args.no_download,
+            progress=lambda name, got, total: print(
+                "  %s: %.0f%%" % (name, 100.0 * got / total)
+                if total else "  %s: %.1f MB" % (name, got / 1048576.0)))
+        if not model:
+            raise ScriptError(
+                "No whisper.cpp model found. Run `apollosubtitles models download` "
+                "or pass --timings.")
+        whisper.transcribe_file(
+            audio, json_path, os.path.dirname(json_path),
+            model_name=model["name"], language=args.lang)
         return json_path
 
     if find_autosubs():
@@ -145,14 +191,52 @@ def ensure_transcript(args):
             raise ScriptError("AutoSubs did not write %s" % json_path)
         return json_path
 
-    if not whisper.find_whisper():
-        raise ScriptError(
-            "Neither AutoSubs nor whisper-cli was found on PATH; install one "
-            "of them or pass --timings")
-    whisper.transcribe_file(
-        audio, json_path, os.path.dirname(json_path), model_name=args.model,
-        language=args.lang)
-    return json_path
+    raise ScriptError(
+        "No transcription engine found. Install whisper.cpp "
+        "(`brew install whisper-cpp`) and run `apollosubtitles models download`, "
+        "install AutoSubs, or pass --timings.")
+
+
+def models_main(argv):
+    """Manage local whisper.cpp models: list, download, path."""
+    parser = argparse.ArgumentParser(
+        prog="apollosubtitles models",
+        description="List and download local whisper.cpp models for "
+                    "transcription (no AutoSubs required).")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("list", help="show installed and downloadable models")
+    dl = sub.add_parser("download", help="download a model")
+    dl.add_argument("name", nargs="?", default=whisper.DEFAULT_MODEL,
+                    help="model name (default: %s)" % whisper.DEFAULT_MODEL)
+    sub.add_parser("path", help="print the model folder")
+    args = parser.parse_args(argv)
+    action = args.action or "list"
+    try:
+        if action == "path":
+            print(whisper.model_dir())
+            return 0
+        if action == "download":
+            def progress(name, got, total):
+                if total:
+                    print("  %s: %.0f%%" % (name, 100.0 * got / total))
+            path = whisper.download_model(args.name, progress=progress)
+            print("model ready: %s" % path)
+            return 0
+        installed = {m["name"]: m for m in whisper.find_models()}
+        print("installed (%s):" % whisper.model_dir())
+        if not installed:
+            print("  (none)")
+        for model in whisper.find_models():
+            print("  %-28s %6.0f MB  %s"
+                  % (model["name"], model["size"] / 1048576.0, model["path"]))
+        print("downloadable:")
+        for name in sorted(set(whisper.MODEL_CATALOG) - {"turbo"}):
+            filename, mb = whisper.MODEL_CATALOG[name]
+            print("  %-16s ~%5d MB  (%s)" % (name, mb, filename))
+        return 0
+    except ScriptError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
 
 
 def _refowler(opts):
@@ -193,7 +277,8 @@ def align_main(argv):
                  summary["matched"], summary["match_pct"]))
         for warning in summary["warnings"]:
             print("warning: " + warning["text"])
-        paths = export_files(result, args.en, args.zh, args.outdir)
+        paths = export_files(result, args.en, args.zh, args.outdir,
+                             formats=args.formats)
     except (ScriptError, ValueError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
@@ -208,7 +293,7 @@ def align_main(argv):
 
 def reflow_main(argv):
     parser = argparse.ArgumentParser(
-        prog="script2subs reflow",
+        prog="apollosubtitles reflow",
         description="Re-flow a 1:1 script pair at phrase boundaries. Text is "
                     "never changed; only line breaks move.")
     parser.add_argument("--en", default="english.txt", help="primary script")
@@ -247,7 +332,7 @@ def resolve_main(argv):
     from . import resolve as rs
 
     parser = argparse.ArgumentParser(
-        prog="script2subs resolve",
+        prog="apollosubtitles resolve",
         description="Read the current Resolve timeline, render its audio for "
                     "transcription, and place aligned captions back on it.")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -348,6 +433,8 @@ def main(argv=None):
         return align_main(argv[1:])
     if argv and argv[0] == "resolve":
         return resolve_main(argv[1:])
+    if argv and argv[0] == "models":
+        return models_main(argv[1:])
     return align_main(argv)
 
 

@@ -1,7 +1,7 @@
 name: Pages
 
 # Build the Vite landing page from site/ and publish site/dist/ to GitHub
-# Pages (https://tiggertian.github.io/script2subs/). The macOS app packaging
+# Pages (https://tiggertian.github.io/apollosubtitles/). The macOS app packaging
 # is untouched: it builds into the repo-root dist/, never site/dist/.
 #
 # One-time setup: repo Settings -> Pages -> Build and deployment ->

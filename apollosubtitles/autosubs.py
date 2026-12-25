@@ -1,7 +1,7 @@
 """Locate the AutoSubs CLI, including one embedded in the macOS app bundle.
 
 AutoSubs is an external MIT project; nothing here imports it. We only find the
-``autosubs`` executable to run headlessly. When Script2Subs is packaged as a
+``autosubs`` executable to run headlessly. When ApolloSubtitles is packaged as a
 macOS app with BUNDLE_AUTOSUBS=1, the ``autosubs`` and ``ffmpeg`` binaries are
 copied into ``Contents/Resources/bin`` and used automatically (see
 packaging/build_app.sh). An ``AutoSubs.app`` placed in ``Contents/Resources``
@@ -16,7 +16,7 @@ _BIN = "autosubs"
 
 
 def _embedded_candidates():
-    # Frozen layout: .../Script2Subs.app/Contents/MacOS/Script2Subs
+    # Frozen layout: .../ApolloSubtitles.app/Contents/MacOS/ApolloSubtitles
     exe = os.path.abspath(sys.executable)
     contents = os.path.dirname(os.path.dirname(exe))  # .../Contents
     res = os.path.join(contents, "Resources")

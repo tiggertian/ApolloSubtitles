@@ -372,7 +372,7 @@ def ensure_template(session=None, cache=None):
             raise ScriptError(
                 "No caption template found. Expected the \"Basic Template\" "
                 "Text+ clip from caption-bin.drb in the media pool; reinstall "
-                "Script2Subs or import that bin manually.")
+                "ApolloSubtitles or import that bin manually.")
 
         name = item.GetName() or "caption template"
         try:

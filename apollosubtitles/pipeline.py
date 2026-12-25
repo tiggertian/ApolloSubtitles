@@ -15,7 +15,7 @@ from .cues import line_spans, make_cues
 from .diagnostics import cue_flags, summarize
 from .errors import ScriptError
 from .langs import display_chars, is_cjk_script
-from .srt import write_report, write_srt
+from .srt import write_ass, write_report, write_srt, write_vtt
 from .text import read_lines, tokenize
 from .timings import build_transcript_tokens, load
 
@@ -164,6 +164,26 @@ def align_scripts(primary, secondary, timings_path, opts):
 
 
 EXPORT_MODES = ("all", "bilingual", "primary", "secondary")
+EXPORT_FORMATS = ("srt", "vtt", "ass")
+_WRITERS = {"srt": write_srt, "vtt": write_vtt, "ass": write_ass}
+
+
+def normalize_formats(formats):
+    """Validate a format list (or comma-separated string); default to SRT."""
+    if formats is None:
+        return ["srt"]
+    if isinstance(formats, str):
+        formats = [part.strip().lower() for part in formats.split(",")]
+    out = []
+    for fmt in formats:
+        fmt = str(fmt).strip().lower().lstrip(".")
+        if fmt not in EXPORT_FORMATS:
+            raise ScriptError("Unknown subtitle format: %s" % fmt)
+        if fmt not in out:
+            out.append(fmt)
+    if not out:
+        raise ScriptError("Choose at least one subtitle format.")
+    return out
 
 
 def _stem(path, fallback):
@@ -173,14 +193,16 @@ def _stem(path, fallback):
 
 
 def export_files(result, primary_path, secondary_path, outdir, mode="all",
-                 media_path=None, media_name=False):
-    """Write SRTs from the aligned result.
+                 media_path=None, media_name=False, formats=None):
+    """Write subtitle files and the timing report from the aligned result.
 
-    ``mode`` picks what to write: ``all`` (primary, secondary, bilingual SRTs
-    and the timing report), ``bilingual``, ``primary`` or ``secondary``. With
-    ``media_name`` the chosen SRT is written next to ``media_path`` as
-    ``<media stem>.srt`` (replacing an existing file), which is what players
-    and editors load automatically.
+    ``mode`` picks what to write: ``all`` (primary, secondary, bilingual files
+    plus the timing report), ``bilingual``, ``primary`` or ``secondary``.
+    ``formats`` is a list (or comma-separated string) drawn from ``srt``,
+    ``vtt`` and ``ass``; it defaults to SRT. With ``media_name`` the chosen
+    files are written next to ``media_path`` as ``<media stem>.<ext>``
+    (replacing existing files), which is what players and editors load
+    automatically.
 
     Cue text comes from the result itself so text edits made in the review
     step are exported; script files are only checked for staleness when they
@@ -190,6 +212,7 @@ def export_files(result, primary_path, secondary_path, outdir, mode="all",
         raise ScriptError("Run the alignment before exporting.")
     if mode not in EXPORT_MODES:
         raise ScriptError("Unknown export mode: %s" % mode)
+    formats = normalize_formats(formats)
     os.makedirs(outdir, exist_ok=True)
 
     rows = result["cues"]
@@ -212,44 +235,63 @@ def export_files(result, primary_path, secondary_path, outdir, mode="all",
 
     if media_name and mode != "all":
         if not media_path:
-            raise ScriptError("Choose the narration media to name the SRT after.")
-        target = os.path.join(
-            os.path.dirname(os.path.abspath(media_path)),
-            _stem(media_path, "subtitles") + ".srt")
-        if mode == "bilingual":
-            write_srt(target, cue_primary, second=second_lines)
-        elif mode == "secondary":
-            write_srt(target, cue_secondary)
-        else:
-            write_srt(target, cue_primary)
-        return [target]
+            raise ScriptError("Choose the narration media to name the file after.")
+        stem = _stem(media_path, "subtitles")
+        targets = []
+        for fmt in formats:
+            target = os.path.join(
+                os.path.dirname(os.path.abspath(media_path)),
+                stem + "." + fmt)
+            writer = _WRITERS[fmt]
+            if mode == "bilingual":
+                writer(target, cue_primary, second=second_lines)
+            elif mode == "secondary":
+                writer(target, cue_secondary)
+            else:
+                writer(target, cue_primary)
+            targets.append(target)
+        return targets
 
-    primary_out = os.path.join(outdir, _stem(primary_path, "primary") + ".srt")
-    secondary_out = os.path.join(outdir,
-                                 _stem(secondary_path, "secondary") + ".srt")
-    bilingual_out = os.path.join(outdir, "bilingual.srt")
-    report_out = os.path.join(outdir, "timing_report.csv")
-
+    files = []
     if mode == "bilingual":
         if not has_secondary:
             raise ScriptError("There is no second-language script to export.")
-        write_srt(bilingual_out, cue_primary, second=second_lines)
-        return [bilingual_out]
+        for fmt in formats:
+            path = os.path.join(outdir, "bilingual." + fmt)
+            _WRITERS[fmt](path, cue_primary, second=second_lines)
+            files.append(path)
+        return files
     if mode == "primary":
-        write_srt(primary_out, cue_primary)
-        return [primary_out]
+        stem = _stem(primary_path, "primary")
+        for fmt in formats:
+            path = os.path.join(outdir, stem + "." + fmt)
+            _WRITERS[fmt](path, cue_primary)
+            files.append(path)
+        return files
     if mode == "secondary":
-        write_srt(secondary_out, cue_secondary)
-        return [secondary_out]
+        stem = _stem(secondary_path, "secondary")
+        for fmt in formats:
+            path = os.path.join(outdir, stem + "." + fmt)
+            _WRITERS[fmt](path, cue_secondary)
+            files.append(path)
+        return files
 
-    write_srt(primary_out, cue_primary)
-    files = [primary_out]
-    if has_secondary:
-        write_srt(secondary_out, cue_secondary)
-        files.append(secondary_out)
-    write_srt(bilingual_out, cue_primary,
-              second=second_lines if has_secondary else None)
-    files.append(bilingual_out)
+    primary_stem = _stem(primary_path, "primary")
+    secondary_stem = _stem(secondary_path, "secondary")
+    for fmt in formats:
+        writer = _WRITERS[fmt]
+        primary_out = os.path.join(outdir, primary_stem + "." + fmt)
+        writer(primary_out, cue_primary)
+        files.append(primary_out)
+        if has_secondary:
+            secondary_out = os.path.join(outdir, secondary_stem + "." + fmt)
+            writer(secondary_out, cue_secondary)
+            files.append(secondary_out)
+        bilingual_out = os.path.join(outdir, "bilingual." + fmt)
+        writer(bilingual_out, cue_primary,
+               second=second_lines if has_secondary else None)
+        files.append(bilingual_out)
+    report_out = os.path.join(outdir, "timing_report.csv")
     write_report(report_out, cue_primary,
                  second_lines if has_secondary else None)
     files.append(report_out)

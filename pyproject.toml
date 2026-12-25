@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "script2subs"
-version = "0.3.1"
+name = "apollosubtitles"
+version = "0.4.0"
 description = "Verbatim bilingual subtitles: align a hand-authored script to AutoSubs word timings and export Resolve-ready SRTs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Script2Subs contributors" }]
+authors = [{ name = "ApolloSubtitles contributors" }]
 keywords = [
   "subtitles", "srt", "bilingual", "davinci-resolve", "autosubs",
   "forced-alignment", "captions",
@@ -33,11 +33,11 @@ ui = ["pywebview>=5.0"]
 dev = ["pytest>=8"]
 
 [project.scripts]
-script2subs = "script2subs.cli:main"
+apollosubtitles = "apollosubtitles.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["script2subs*"]
+include = ["apollosubtitles*"]
 
 [tool.setuptools.package-data]
-"script2subs.ui" = ["static/*"]
-"script2subs" = ["resources/*"]
+"apollosubtitles.ui" = ["static/*"]
+"apollosubtitles" = ["resources/*"]

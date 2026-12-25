@@ -1,10 +1,10 @@
 "use strict";
 
-/* Script2Subs UI — no framework, no build step. */
+/* ApolloSubtitles UI — no framework, no build step. */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const TOKEN = window.SCRIPT2SUBS_TOKEN;
+const TOKEN = window.APOLLOSUBTITLES_TOKEN;
 
 const ui = {
   data: null,
@@ -52,7 +52,7 @@ async function api(path, { method = "GET", body = null } = {}) {
   const opts = { method, headers: {} };
   if (method !== "GET") {
     opts.headers["Content-Type"] = "application/json";
-    opts.headers["X-Script2Subs-Token"] = TOKEN;
+    opts.headers["X-ApolloSubtitles-Token"] = TOKEN;
   }
   if (body !== null) opts.body = JSON.stringify(body);
   const res = await fetch(path, opts);
@@ -271,6 +271,8 @@ const I18N = {
     "s4.exportMode": "What to export",
     "s4.mediaName": "Name after the narration file",
     "s4.mediaNameHint": "Writes <video>.srt beside the video, replacing an existing file. Ignored for “All files”.",
+    "s4.formats": "Formats",
+    "s4.formatsHint": "SRT for editors and players, WebVTT for the web, ASS for styled subtitles.",
     "s4.track": "Video track",
     "s4.trackNew": "New track",
     "s4.conflict": "Existing clips",
@@ -312,7 +314,7 @@ const I18N = {
     "settings.about": "About",
     "settings.version": "Version",
     "settings.licenseTitle": "License",
-    "settings.license": "Script2Subs is MIT licensed — free to use and modify. It is built on AutoSubs (MIT). The optional MMS forced-alignment weights download with AutoSubs and are CC BY-NC 4.0, non-commercial only; they are not bundled here.",
+    "settings.license": "ApolloSubtitles is MIT licensed — free to use and modify. It is built on AutoSubs (MIT). The optional MMS forced-alignment weights download with AutoSubs and are CC BY-NC 4.0, non-commercial only; they are not bundled here.",
     "settings.links": "Source and releases",
     "kind.video": "video",
     "kind.audio": "audio",
@@ -395,7 +397,7 @@ const I18N = {
     "export.reveal": "Reveal",
     "export.notWritten": "not written",
     "export.done": "Exported {n} files",
-    "app.unreachable": "Could not reach Script2Subs: {err}",
+    "app.unreachable": "Could not reach ApolloSubtitles: {err}",
     "tcol.text": "Text",
     "s1.transcriptEditor": "Edit transcript & word timings",
     "s1.transcriptHint": "Fix auto-transcribed words and their in/out times, then re-align.",
@@ -572,6 +574,8 @@ const I18N = {
     "s4.exportMode": "导出内容",
     "s4.mediaName": "以旁白文件命名",
     "s4.mediaNameHint": "在视频旁写入 <video>.srt，覆盖已有文件。“全部文件”时忽略此项。",
+    "s4.formats": "格式",
+    "s4.formatsHint": "SRT 适合剪辑软件和播放器，WebVTT 适合网页，ASS 适合带样式的字幕。",
     "s4.track": "视频轨道",
     "s4.trackNew": "新轨道",
     "s4.conflict": "已有片段",
@@ -613,7 +617,7 @@ const I18N = {
     "settings.about": "关于",
     "settings.version": "版本",
     "settings.licenseTitle": "许可",
-    "settings.license": "Script2Subs 采用 MIT 许可，可自由使用和修改。它基于 AutoSubs（MIT）构建。可选的 MMS 强制对齐权重随 AutoSubs 下载，采用 CC BY-NC 4.0，仅限非商业用途；此处未捆绑。",
+    "settings.license": "ApolloSubtitles 采用 MIT 许可，可自由使用和修改。它基于 AutoSubs（MIT）构建。可选的 MMS 强制对齐权重随 AutoSubs 下载，采用 CC BY-NC 4.0，仅限非商业用途；此处未捆绑。",
     "settings.links": "源码与发布",
     "kind.video": "视频",
     "kind.audio": "音频",
@@ -696,7 +700,7 @@ const I18N = {
     "export.reveal": "显示",
     "export.notWritten": "未写入",
     "export.done": "已导出 {n} 个文件",
-    "app.unreachable": "无法连接 Script2Subs：{err}",
+    "app.unreachable": "无法连接 ApolloSubtitles：{err}",
     "tcol.text": "文本",
     "s1.transcriptEditor": "编辑转写与词级时间",
     "s1.transcriptHint": "修正自动转写的词语及其入点/出点，然后重新对齐。",
@@ -2209,6 +2213,10 @@ function renderExport(d) {
   if (mediaBox && document.activeElement !== mediaBox) {
     mediaBox.checked = Boolean(ex.media_name);
   }
+  const chosen = ex.formats || ["srt"];
+  $$(".export-format").forEach((box) => {
+    box.checked = chosen.includes(box.value);
+  });
 
   const list = $("#export-files");
   list.replaceChildren();
@@ -2252,22 +2260,39 @@ function renderExport(d) {
 function expectedFiles(d) {
   const ex = d.export || {};
   const mode = ex.mode || "all";
+  const formats = (ex.formats && ex.formats.length) ? ex.formats : ["srt"];
   const media = d.files && d.files.audio;
+  const names = [];
   if (ex.media_name && media && mode !== "all") {
-    return [basenameNoExt(media.path) + ".srt"];
+    formats.forEach((fmt) => names.push(basenameNoExt(media.path) + "." + fmt));
+    return names;
   }
-  if (mode === "bilingual") return ["bilingual.srt"];
+  if (mode === "bilingual") {
+    formats.forEach((fmt) => names.push("bilingual." + fmt));
+    return names;
+  }
   if (mode === "primary") {
-    return [(d.paths.primary ? basenameNoExt(d.paths.primary) : "primary") + ".srt"];
+    const stem = d.paths.primary ? basenameNoExt(d.paths.primary) : "primary";
+    formats.forEach((fmt) => names.push(stem + "." + fmt));
+    return names;
   }
   if (mode === "secondary") {
-    return [(d.paths.secondary ? basenameNoExt(d.paths.secondary) : "secondary") + ".srt"];
+    const stem = d.paths.secondary ? basenameNoExt(d.paths.secondary) : "secondary";
+    formats.forEach((fmt) => names.push(stem + "." + fmt));
+    return names;
   }
-  const names = [];
-  if (d.paths.primary) names.push(basenameNoExt(d.paths.primary) + ".srt");
-  if (d.paths.secondary) names.push(basenameNoExt(d.paths.secondary) + ".srt");
-  names.push("bilingual.srt", "timing_report.csv");
+  formats.forEach((fmt) => {
+    if (d.paths.primary) names.push(basenameNoExt(d.paths.primary) + "." + fmt);
+    if (d.paths.secondary) names.push(basenameNoExt(d.paths.secondary) + "." + fmt);
+    names.push("bilingual." + fmt);
+  });
+  names.push("timing_report.csv");
   return names;
+}
+
+function chosenFormats() {
+  const out = $$(".export-format").filter((box) => box.checked).map((box) => box.value);
+  return out.length ? out : ["srt"];
 }
 
 async function setExportChoice(patch) {
@@ -2309,6 +2334,7 @@ function exportAdvanced() {
     outdir: $("#outdir-path").value.trim(),
     mode: $("#export-mode").value,
     media_name: mediaBox ? mediaBox.checked : false,
+    formats: chosenFormats(),
   }, $("#export-advanced-btn"));
 }
 
@@ -2949,6 +2975,12 @@ function bindEvents() {
       setExportChoice({ media_name: exportMedia.checked });
     });
   }
+  $$(".export-format").forEach((box) => {
+    box.addEventListener("change", () => {
+      if (!$$(".export-format").some((b) => b.checked)) box.checked = true;
+      setExportChoice({ formats: chosenFormats() });
+    });
+  });
   $("#outdir-browse").addEventListener("click", () => {
     openBrowser("media", "outdir", true);
   });

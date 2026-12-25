@@ -1,4 +1,4 @@
-"""Launch the Script2Subs desktop window.
+"""Launch the ApolloSubtitles desktop window.
 
 Order of preference:
 1. pywebview (a native webview window), if installed;
@@ -51,7 +51,7 @@ def _open_pywebview(url):
         return False, "pywebview not installed (%s)" % exc
     try:
         webview.create_window(
-            "Script2Subs", url, width=1320, height=900, min_size=(1024, 700),
+            "ApolloSubtitles", url, width=1320, height=900, min_size=(1024, 700),
             background_color="#0a0c10")
         webview.start()
         return True, "pywebview"
@@ -69,8 +69,8 @@ def _wait_forever():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="script2subs ui",
-        description="Open the Script2Subs desktop app for the current folder.")
+        prog="apollosubtitles ui",
+        description="Open the ApolloSubtitles desktop app for the current folder.")
     parser.add_argument("--host", default="127.0.0.1",
                         help="bind address (default: 127.0.0.1 only)")
     parser.add_argument("--port", type=int, default=0,
@@ -97,7 +97,7 @@ def main(argv=None):
         engine = "whisper.cpp (%s)" % info["default"]["name"]
     else:
         engine = "no transcriber found (install AutoSubs or whisper-cli)"
-    print("Script2Subs %s — %s" % (state.snapshot()["version"], engine))
+    print("ApolloSubtitles %s — %s" % (state.snapshot()["version"], engine))
     print("serving %s  (Ctrl+C to quit)" % url)
 
     try:

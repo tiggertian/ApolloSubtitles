@@ -1,4 +1,4 @@
-# Script2Subs website
+# ApolloSubtitles website
 
 A Vite-built landing page (`site/` is the Vite root, `vite.config.js` is at the
 repo root). It links the Download button straight to the newest release DMG
@@ -29,7 +29,7 @@ includes can nest.
 ## Deploy to GitHub Pages
 
 `vite.config.js` sets `base: "./"`, so the built assets use relative URLs and
-work at the project subpath `https://tiggertian.github.io/script2subs/`.
+work at the project subpath `https://tiggertian.github.io/apollosubtitles/`.
 
 One-time setup: repo **Settings → Pages → Build and deployment → Source:
 GitHub Actions**. After that, `.github/workflows/pages.yml` builds the site

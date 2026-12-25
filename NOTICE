@@ -1,28 +1,35 @@
-Script2Subs
-Copyright (c) 2026 Script2Subs contributors
+ApolloSubtitles
+Copyright (c) 2026 ApolloSubtitles contributors
 
-Built on AutoSubs
------------------
+Built with whisper.cpp and AutoSubs
+----------------------------------
+whisper.cpp by ggerganov and contributors: https://github.com/ggerganov/whisper.cpp
+(MIT). ApolloSubtitles invokes a local `whisper-cli` binary when available and
+reads its JSON word timings. Transcription models (ggml files from
+ggerganov/whisper.cpp on Hugging Face) are not included in this repository and
+are downloaded on demand into the user's model folder; they are subject to
+their own licenses.
+
 AutoSubs — "On-device subtitle generation that connects directly to DaVinci
 Resolve, Premiere, and After Effects" — by tmoroney and contributors:
-https://github.com/tmoroney/auto-subs
+https://github.com/tmoroney/auto-subs (MIT). ApolloSubtitles can optionally
+invoke the `autosubs` command-line interface and reads the JSON word timings it
+writes.
 
-AutoSubs is MIT licensed (see its repository for the full text).
-
-Script2Subs invokes the `autosubs` command-line interface and reads the JSON
-word timings that AutoSubs writes. Script2Subs is an independent project and is
-not affiliated with, endorsed by, or sponsored by AutoSubs or its authors.
+ApolloSubtitles is an independent project and is not affiliated with, endorsed
+by, or sponsored by whisper.cpp, AutoSubs, or their authors.
 
 Caption template asset
 ----------------------
-`script2subs/resources/caption-bin.drb` is a DaVinci Resolve media-pool bin
+`apollosubtitles/resources/caption-bin.drb` is a DaVinci Resolve media-pool bin
 containing a simple Fusion Text+ title, taken from the official AutoSubs app
-(MIT licensed; see `script2subs/resources/AutoSubs-LICENSE.txt`). It is used
+(MIT licensed; see `apollosubtitles/resources/AutoSubs-LICENSE.txt`). It is used
 only to place subtitle clips on a Resolve timeline. No AutoSubs source code is
 included in this repository.
 
 The alignment, script re-flow, bilingual pairing, diagnostics, desktop UI and
-SRT generation in this repository are original to Script2Subs.
+subtitle generation (SRT, WebVTT, ASS) in this repository are original to
+ApolloSubtitles.
 
 Optional AutoSubs bundle
 ------------------------
